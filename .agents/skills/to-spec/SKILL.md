@@ -4,19 +4,29 @@ description: "Turn the current conversation into a spec and publish it to the pr
 disable-model-invocation: true
 ---
 
-This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
+Take the current conversation and codebase understanding and produce a spec. Do NOT interview the user: one check-in message (step 2), then write.
 
-The issue tracker and triage label vocabulary should have been provided to you. If not, tell the user to run `/setup-skills`.
+Scripts sit next to this file (standard library only). Run them with `python3 <skill-dir>/<script>`.
 
 ## Process
 
-1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the spec, and respect any ADRs in the area you're touching.
+1. **Preflight.** Run `preflight.py --title "<few words on the subject>"`. It reports the issue tracker, the triage label mapping, the glossary terms, the ADRs and possible duplicate issues.
+   - If it says the tracker is not configured, tell the user to run `/setup-skills` and stop.
+   - If a possible duplicate matches, tell the user and ask whether to update it instead.
+   - Explore the code the feature touches, if you haven't already. Use the glossary's terms and respect the ADRs.
 
-2. Sketch out the seams at which you're going to test the feature. Existing seams should be preferred to new ones. Use the highest seam possible. If new seams are needed, propose them at the highest point you can. The fewer seams across the codebase, the better - the ideal number is one.
+2. **One check-in message** with:
+   - **Seams**: where tests attach. Prefer existing seams and the highest level; the ideal is one.
+   - **Assumptions**: every decision you are about to write that the user did not make, each as "my pick, because ...".
+   - **Open questions**: anything that would change what gets built that you cannot settle. Keep it to the ones that matter.
 
-Check with the user that these seams match their expectations.
+   Wait for the answer, fold it in, and do not ask again.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. **Write** the spec to a scratch file using the template below.
+
+4. **Lint.** Run `lint_spec.py <file>` and fix every ERROR. Fix the warnings that you agree with.
+
+5. **Publish.** Run `publish.py <file> --title "<title>"`. It re-lints, files the spec in the tracker with `ready-for-agent`, or with `needs-info` when the spec has open questions, and prints the URL. Report the URL, the label applied, and any assumptions the user should re-check. Never commit or push.
 
 <spec-template>
 
@@ -30,7 +40,7 @@ The solution to the problem, from the user's perspective.
 
 ## User Stories
 
-A LONG, numbered list of user stories. Each user story should be in the format of:
+A numbered list, grouped under `###` theme headings when it helps. Each story in the form:
 
 1. As an <actor>, I want a <feature>, so that <benefit>
 
@@ -38,38 +48,42 @@ A LONG, numbered list of user stories. Each user story should be in the format o
 1. As a mobile bank customer, I want to see balance on my accounts, so that I can make better informed decisions about my spending
 </user-story-example>
 
-This list of user stories should be extremely extensive and cover all aspects of the feature.
+Cover every behavior of the feature, once. Roughly 10 to 25 stories; merge near-duplicates. Every story must be testable, because the Testing Decisions are derived from them.
 
 ## Implementation Decisions
 
-A list of implementation decisions that were made. This can include:
+A list of the decisions that were made:
 
-- The modules that will be built/modified
-- The interfaces of those modules that will be modified
+- The modules that will be built or modified, and their interfaces
 - Technical clarifications from the developer
 - Architectural decisions
-- Schema changes
-- API contracts
-- Specific interactions
+- Schema changes, API contracts, specific interactions
 
-Do NOT include specific file paths or code snippets. They may end up being outdated very quickly.
+Contract identifiers (environment variables, command-line flags, schema field names) are fine. Do NOT include file paths or code snippets: they go stale quickly.
 
-Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it within the relevant decision and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
+Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it within the relevant decision and note briefly that it came from a prototype. Trim to the decision-rich parts.
+
+### Assumptions
+
+Decisions you filled in that the user did not make, each with a one-line reason. If there are none, write "None".
 
 ## Testing Decisions
 
-A list of testing decisions that were made. Include:
-
-- A description of what makes a good test (only test external behavior, not implementation details)
-- Which modules will be tested
-- Prior art for the tests (i.e. similar types of tests in the codebase)
+- What makes a good test here: external behavior only, not implementation details
+- The seam(s) tested, as agreed in the check-in
+- The behaviors to cover, derived from the user stories
+- Prior art for the tests (similar tests in the codebase), or "none yet"
 
 ## Out of Scope
 
-A description of the things that are out of scope for this spec.
+The things that are out of scope for this spec.
 
 ## Further Notes
 
-Any further notes about the feature.
+Anything else worth knowing, including **glossary gaps**: domain terms the spec uses that the glossary does not define yet, so they can be added.
+
+### Open Questions
+
+Only if something is still unresolved: it gets the spec filed as `needs-info`. Omit this heading otherwise.
 
 </spec-template>
