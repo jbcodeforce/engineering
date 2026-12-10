@@ -17,11 +17,27 @@ This should help non-software engineers to use agent to code some tools and appl
 * Apply test driven development 
 * Apply domain driven design
 * There is no such thing as a perfect prompt.
+* Do not use an execessive number of MCPs and tools
 
 ### [Ralph loop core principles]()
 
-* do one thing per loop
+The Ralph Loop is an autonomous AI software engineering methodology created by Australian engineer Geoffrey Huntley in mid-2025. Its approach is to implement a loop that repeatedly feeds a prompt into a coding agent until a project is complete.
 
+* do one thing per loop. Use context window for only one activity. It should stay small.
+* one git commmit per task
+* State never lives in chat history: The agent reads PROMPT.md, AGENTS.md, specs/*.md, and IMPLEMENTATION_PLAN.md from disk, checks the current codebase/git state, executes the highest-priority task, updates the plan, and exits
+* Three Phases, Two Prompts, One Loop:
+    * **Define Requirements**: Human + LLM collaborate to write specification files (specs/*.md) broken down by Jobs to Be Done (JTBD).
+    * **Planning Mode**: The loop runs with a PLANNING prompt that performs gap analysis between specs/ and existing code, outputting a prioritized IMPLEMENTATION_PLAN.md with zero code changes.
+    * **Building Mode**: The loop switches to a BUILDING prompt—picking one task, implementing it, running verification, committing, and exiting.
+* Ensure quality with tools, and tests
+* Add guardrails to prompt once necessary. Limit prompt size
+
+### From Matt Pocock's work
+
+Matt's work is execellent, and I want to build from there, with a light difference, that anything that can be done with code, tools, should be, to limit the context size of any skills and to be less impacted by halucinations. This is basically applying hybrid AI, so coding business rules when those can be enforced via code.
+
+I did not use all his skills, and I complement the `.agents/skills` with Ralph loop skills.
 
 ## How to use this repository
 
@@ -61,7 +77,13 @@ To scope the skills to one project, pass that project's folder instead, for exam
 
 ### Configure a repository for the skills
 
-Open the target repository in your agent and run the `setup-skills` skill (`/skill:setup-skills` in Pi, `$setup-skills` or `/skills` in Bob, `/setup-skills` in Claude Code). It is marked `disable-model-invocation`, so the agent never runs it on its own. It inspects the repo, then writes an `## Agent skills` block to `CLAUDE.md` or `AGENTS.md` and detail files under `docs/agents/`, covering the issue tracker, triage labels and domain docs. The other skills read those files. See [`GLOSSARY.md`](GLOSSARY.md) for the terms.
+Open the target repository in your agent and run the `setup-skills` skill:
+
+* `/skill:setup-skills` in Pi
+* `$setup-skills` or `/skills` in Bob
+* `/setup-skills` in Claude Code. 
+
+Skill is marked `disable-model-invocation`, so the agent never runs it on its own. It inspects the repo, then writes an `## Agent skills` block to `CLAUDE.md` or `AGENTS.md` and detail files under `docs/agents/`, covering the issue tracker, triage labels and domain docs. The other skills read those files. See [`GLOSSARY.md`](GLOSSARY.md) for the terms.
 
 ### Python tooling
 
@@ -74,3 +96,11 @@ uv run .agents/skills/setup-skills/explore.py       # run a script in the enviro
 ```
 
 Do not use `pip` or create other virtual environments.
+
+# Reference
+
+Some skills will be automatically invoked by agents when doing a task, while some skills are more to be called by human.
+
+## Engineering
+
+* [to-spec](.agents/skills/to-spec/SKILL.md)

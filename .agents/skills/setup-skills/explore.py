@@ -34,6 +34,11 @@ SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "bu
 
 
 def run_git(root: Path, *args: str) -> str | None:
+    """Run a git command in `root` and return its stdout.
+
+    Returns None instead of raising when git is missing, times out or exits
+    non-zero (e.g. not a repo), so callers can fall back to other sources.
+    """
     try:
         out = subprocess.run(
             ["git", *args], cwd=root, capture_output=True, text=True, timeout=10, check=True
@@ -44,6 +49,10 @@ def run_git(root: Path, *args: str) -> str | None:
 
 
 def classify_host(host: str) -> str:
+    """Map a remote host name to the issue tracker it implies: github, gitlab or other.
+
+    Substring match, so self-hosted instances (e.g. github.example.com) count too.
+    """
     h = host.lower()
     if "github" in h:
         return "github"
@@ -53,6 +62,12 @@ def classify_host(host: str) -> str:
 
 
 def parse_remote(name: str, url: str) -> dict:
+    """Normalise a git remote into {name, url, host, path, kind}.
+
+    Handles https, ssh:// and scp-style (git@host:owner/repo) URLs. The `kind`
+    drives the issue-tracker recommendation; an unparsable URL yields empty
+    host/path and kind "other".
+    """
     m = REMOTE_URL.match(url)
     host = m.group("host") if m else ""
     return {
@@ -65,7 +80,11 @@ def parse_remote(name: str, url: str) -> dict:
 
 
 def git_remotes(root: Path) -> list[dict]:
-    """Remotes from `git remote -v`, falling back to parsing .git/config."""
+    """List the repo's git remotes, de-duplicated by (name, url).
+
+    Prefers `git remote -v`; falls back to reading .git/config directly when git
+    is unavailable or reports nothing, so exploration still works read-only.
+    """
     remotes: dict[tuple[str, str], dict] = {}
     out = run_git(root, "remote", "-v")
     if out:
@@ -88,6 +107,11 @@ def git_remotes(root: Path) -> list[dict]:
 
 
 def find_dirs(root: Path, pattern: str) -> list[str]:
+    """Return directories under `root` matching a glob, as sorted relative paths.
+
+    Anything inside SKIP_DIRS (.git, node_modules, .venv, ...) is ignored so
+    vendored or generated trees are not mistaken for repo content.
+    """
     return sorted(
         str(p.relative_to(root))
         for p in root.glob(pattern)
@@ -96,6 +120,10 @@ def find_dirs(root: Path, pattern: str) -> list[str]:
 
 
 def find_files(root: Path, name: str) -> list[str]:
+    """Return files named `name` anywhere under `root`, as sorted relative paths.
+
+    Same SKIP_DIRS filtering as `find_dirs`.
+    """
     return sorted(
         str(p.relative_to(root))
         for p in root.rglob(name)
@@ -104,6 +132,13 @@ def find_files(root: Path, name: str) -> list[str]:
 
 
 def triage_installed(root: Path, skill_dir: Path) -> dict:
+    """Detect whether the `triage` skill is installed.
+
+    Checks sibling skills, the repo's .agents/.claude/.bob skill folders, then the
+    same folders in the home directory. Its presence decides whether the triage
+    labels section of the setup runs at all.
+    Returns {"installed": bool, "location": str | None}.
+    """
     candidates = [
         skill_dir.parent / "triage",
         root / ".agents" / "skills" / "triage",
@@ -120,7 +155,13 @@ def triage_installed(root: Path, skill_dir: Path) -> dict:
 
 
 def bounded_contexts(root: Path, glossary_map_present: bool) -> list[str]:
-    """Heuristic: per-context glossaries (non-root), map entries, src/*/docs/adr."""
+    """Guess the repo's bounded contexts (DDD sense) from on-disk conventions.
+
+    Signals: GLOSSARY.md/CONTEXT.md files below the root, src/*/docs/adr
+    directories, and links in GLOSSARY-MAP.md/CONTEXT-MAP.md. Returns sorted
+    relative directories; more than one means the multi-context layout is worth
+    offering. A heuristic only: the setup skill tells the user to verify it.
+    """
     contexts: set[str] = set()
     for name in ("GLOSSARY.md", "CONTEXT.md"):
         for f in find_files(root, name):
@@ -141,6 +182,13 @@ def bounded_contexts(root: Path, glossary_map_present: bool) -> list[str]:
 
 
 def explore(root: Path, skill_dir: Path) -> dict:
+    """Inspect the repo (read-only) and gather everything step 2 of setup needs.
+
+    Collects remotes, AGENTS.md/CLAUDE.md state, domain files (including legacy
+    CONTEXT*.md names to rename), ADR dirs, prior docs/agents output, the
+    .scratch/ marker, triage-skill availability and bounded contexts, then adds
+    a recommended answer per section via `recommend`. Returns a JSON-serialisable dict.
+    """
     remotes = git_remotes(root)
 
     agent_files = {}
@@ -148,6 +196,9 @@ def explore(root: Path, skill_dir: Path) -> dict:
         f = root / name
         agent_files[name] = {
             "exists": f.is_file(),
+            "references_agents_md": bool(
+                name == "CLAUDE.md" and f.is_file() and "AGENTS.md" in f.read_text(errors="replace")
+            ),
             "has_agent_skills_section": bool(
                 f.is_file() and AGENT_SKILLS_HEADING.search(f.read_text(errors="replace"))
             ),
@@ -191,6 +242,17 @@ def explore(root: Path, skill_dir: Path) -> dict:
 
 
 def recommend(remotes, scratch, triage, contexts, agent_files) -> dict:
+    """Turn the findings into a default answer for each question the setup asks.
+
+    A: issue tracker (GitHub, then GitLab remote, then local markdown if
+       .scratch/ exists, else ask).
+    B: triage labels (skipped when the triage skill is not installed).
+    C: domain docs layout (single-context unless several contexts were found).
+    Also picks the file for the `## Agent skills` block: AGENTS.md, then
+    CLAUDE.md, else ask the user. Never creates one when the other exists.
+    When both exist, CLAUDE.md is expected to reference AGENTS.md; a warning
+    is added when it does not.
+    """
     # Section A
     kinds = [r["kind"] for r in remotes]
     if "github" in kinds:
@@ -225,24 +287,32 @@ def recommend(remotes, scratch, triage, contexts, agent_files) -> dict:
         c = {"skip": True, "answer": "single-context", "reason": "one bounded context; write without asking"}
 
     # File to edit (step 4)
-    if agent_files["CLAUDE.md"]["exists"]:
-        target = "CLAUDE.md"
-    elif agent_files["AGENTS.md"]["exists"]:
+    if agent_files["AGENTS.md"]["exists"]:
         target = "AGENTS.md"
+    elif agent_files["CLAUDE.md"]["exists"]:
+        target = "CLAUDE.md"
     else:
         target = None
     edit = {
         "file": target or "ask the user: create CLAUDE.md or AGENTS.md",
         "update_in_place": bool(target and agent_files[target]["has_agent_skills_section"]),
     }
+    if agent_files["AGENTS.md"]["exists"] and agent_files["CLAUDE.md"]["exists"] and not agent_files["CLAUDE.md"]["references_agents_md"]:
+        edit["warning"] = "CLAUDE.md does not reference AGENTS.md; it should (e.g. a line `@AGENTS.md`) so Claude Code loads the Agent skills block"
     return {"A_issue_tracker": a, "B_triage_labels": b, "C_domain_docs": c, "agent_skills_block": edit}
 
 
 def yn(v: bool) -> str:
+    """Format a boolean as "yes"/"no" for the markdown report."""
     return "yes" if v else "no"
 
 
 def render(f: dict) -> str:
+    """Render the findings from `explore` as a markdown report.
+
+    Two parts: what is present or missing in the repo, then the recommendations
+    for each setup section, phrased so the agent can present them to the user.
+    """
     L: list[str] = [f"# Explore findings for {f['root']}", "", "## Present / missing"]
     if f["remotes"]:
         for r in f["remotes"]:
@@ -285,10 +355,18 @@ def render(f: dict) -> str:
     else:
         verb = "update in place in" if e["update_in_place"] else "add to"
         L.append(f"- **`## Agent skills` block** -> {verb} {e['file']}")
+    if e.get("warning"):
+        L.append(f"- **WARNING**: {e['warning']}")
     return "\n".join(L)
 
 
 def main() -> int:
+    """CLI entry point: resolve the repo root, explore it and print the result.
+
+    Root is --root, else the git toplevel of the current directory, else the
+    current directory. Prints markdown, or JSON with --json. Returns exit code
+    2 if the root is not a directory, 0 otherwise.
+    """
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", type=Path, help="repo root (default: git toplevel of cwd, else cwd)")
     ap.add_argument("--json", action="store_true", help="emit JSON instead of markdown")

@@ -6,6 +6,15 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = []
 
-# Virtual project: a single shared environment, nothing to build or install.
-[tool.uv]
-package = false
+[project.scripts]
+explore = "explore:main"
+apply = "apply:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Only the setup-skills scripts are exposed as modules.
+[tool.setuptools]
+package-dir = {"" = ".agents/skills/setup-skills"}
+py-modules = ["explore", "apply"]
