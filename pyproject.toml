@@ -1,0 +1,11 @@
+[project]
+name = "engineering"
+version = "0.1.0"
+description = "Software development practices for agents, as skills and tools."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = []
+
+# Virtual project: a single shared environment, nothing to build or install.
+[tool.uv]
+package = false

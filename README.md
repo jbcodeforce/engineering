@@ -1,0 +1,76 @@
+# Engineering
+
+The goal of this repository is to define software development practices to be used by Agents as skills and tools.
+
+It is my own representations of the work done by [Matt Pocock's works](https://github.com/mattpocock/skills), the Geoffrey Huntley's [Ralph Loop](https://ghuntley.com/ralph), [DeepSeek and Agno superagent](https://www.agno.com/blog/building-a-super-agent-part-1).
+
+This should help non-software engineers to use agent to code some tools and applications for their own needs, and me to structure my work.
+
+## Principles
+
+* Humans should set goals and manage outcomes while the system manages agents.
+* Using some core principles of Frederick P. Brooks Jr.’s "The Mythical Man-Month", human is the architect developing what the system should do and how. Share the definition of the how with agents and agents do the code implementation, testing, deployment, configuration and simple documentation.
+* Build around MVP principle, knowing first version will have flaws. Avoid building complex system as soon as iteration 2. 
+* Formalize specification as markdow files, formalize architecture and design decisions
+* Leverage git to track changes and feature, and CI/CD to do deploy
+* Always apply clear separation of concern for any components and services
+* Apply test driven development 
+* Apply domain driven design
+* There is no such thing as a perfect prompt.
+
+### [Ralph loop core principles]()
+
+* do one thing per loop
+
+
+## How to use this repository
+
+Skills live in [`.agents/skills/`](.agents/skills), one directory per skill, each with a `SKILL.md` that follows the [Agent Skills specification](https://agentskills.io/specification). Pi, IBM Bob and Claude Code all load that format, so the same skills work in all three. Only the folder each tool scans differs.
+
+Clone the repository once, then either work inside it or link its skills into your tools.
+
+```sh
+git clone https://github.com/jbcodeforce/engineering.git
+cd engineering
+./scripts/list-skills.sh        # list the available skills
+```
+
+### Link the skills to your agent
+
+[`scripts/link-skills.sh`](scripts/link-skills.sh) symlinks each skill directory into a target skills folder. Re-running it refreshes existing links, so `git pull` is enough to update your skills. It skips and reports any real directory that has the same name as a skill.
+
+| Agent | Global (all projects) | Project only |
+|---|---|---|
+| [Pi](https://pi.dev) | `~/.agents/skills` | `.agents/skills` |
+| IBM Bob | `~/.bob/skills` | `.bob/skills` |
+| [Claude Code](https://claude.com/claude-code) | `~/.claude/skills` | `.claude/skills` |
+
+```sh
+./scripts/link-skills.sh ~/.agents/skills   # Pi
+./scripts/link-skills.sh ~/.bob/skills      # IBM Bob
+./scripts/link-skills.sh ~/.claude/skills   # Claude Code
+```
+
+To scope the skills to one project, pass that project's folder instead, for example `./scripts/link-skills.sh /path/to/my-app/.bob/skills`. If a global and a project skill share a name, Bob uses the project one. Pi keeps the first one it finds and warns.
+
+### Use the skills
+
+* **Pi**: skills are advertised by name and description and loaded when a task matches. Force one with `/skill:<name>`, and run `/reload` after changing a skill.
+* **IBM Bob**: type `$` or `/skills` in Bob Shell to insert a skill reference. Bob IDE reads the same folders.
+* **Claude Code**: Claude loads a skill when the task matches its description. Invoke one directly with `/<name>`.
+
+### Configure a repository for the skills
+
+Open the target repository in your agent and run the `setup-skills` skill (`/skill:setup-skills` in Pi, `$setup-skills` or `/skills` in Bob, `/setup-skills` in Claude Code). It is marked `disable-model-invocation`, so the agent never runs it on its own. It inspects the repo, then writes an `## Agent skills` block to `CLAUDE.md` or `AGENTS.md` and detail files under `docs/agents/`, covering the issue tracker, triage labels and domain docs. The other skills read those files. See [`GLOSSARY.md`](GLOSSARY.md) for the terms.
+
+### Python tooling
+
+Python code in this repository is managed by [uv](https://docs.astral.sh/uv/), with a single `.venv` at the repository root.
+
+```sh
+uv sync                                             # create or update .venv from uv.lock
+uv add <package>                                    # add a dependency
+uv run .agents/skills/setup-skills/explore.py       # run a script in the environment
+```
+
+Do not use `pip` or create other virtual environments.
