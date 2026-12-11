@@ -35,7 +35,7 @@ The Ralph Loop is an autonomous AI software engineering methodology created by A
 
 ### From Matt Pocock's work
 
-Matt's work is execellent, and I want to build from there, with a light difference, that anything that can be done with code, tools, should be, to limit the context size of any skills and to be less impacted by halucinations. This is basically applying hybrid AI, so coding business rules when those can be enforced via code.
+Matt's work is excellent, and I want to build from there, with a light difference, that **anything that can be done with code, tools, should be, to limit the context size of any skills and to be less impacted by halucinations**. This is basically applying hybrid AI, so coding business rules when those can be enforced via code.
 
 I did not use all his skills, and I complement the `.agents/skills` with Ralph loop skills.
 
@@ -103,4 +103,8 @@ Some skills will be automatically invoked by agents when doing a task, while som
 
 ## Engineering
 
-* [to-spec](.agents/skills/to-spec/SKILL.md)
+* [to-spec](.agents/skills/to-spec/SKILL.md): Turn the current conversation into a spec and publish it to the project issue tracker.
+
+## Production
+
+* [writing-for-agents](.agents/skills/writing-for-agents/SKILL.md): Writing documents for agents: skills, AGENTS.md/CLAUDE.md, and any doc an agent reaches by a pointer
