@@ -76,23 +76,41 @@ def label_map(root: Path) -> dict[str, str]:
     return mapping
 
 
+MAP_LINK = re.compile(r"\[[^\]]+\]\(([^)]+GLOSSARY\.md)\)")
+
+
+def context_dirs(root: Path) -> list[Path]:
+    """Directories of the contexts: the root, src/*, and every glossary DOMAIN_MAP.md links to."""
+    dirs = [root, *sorted(p for p in root.glob("src/*") if p.is_dir())]
+    domain_map = root / "DOMAIN_MAP.md"
+    if domain_map.is_file():
+        for link in MAP_LINK.findall(domain_map.read_text(errors="replace")):
+            dirs.append((root / link).resolve().parent)
+    seen: list[Path] = []
+    for d in dirs:
+        d = d.resolve()
+        if d not in seen and d.is_dir():
+            seen.append(d)
+    return seen
+
+
 def glossary(root: Path) -> dict:
-    """Locate glossary files and list the terms they define (bold lines)."""
-    files = [p for p in [root / "GLOSSARY.md", *root.glob("src/*/GLOSSARY.md")] if p.is_file()]
+    """Locate glossary files (root, src/*, and the contexts in DOMAIN_MAP.md) and list their terms (bold lines)."""
+    files = [d / "GLOSSARY.md" for d in context_dirs(root) if (d / "GLOSSARY.md").is_file()]
     terms: list[str] = []
     for p in files:
         terms += GLOSSARY_TERM.findall(p.read_text(errors="replace"))
     return {
-        "files": [str(p.relative_to(root)) for p in files],
+        "files": [str(p.relative_to(root.resolve())) for p in files],
         "map": (root / "DOMAIN_MAP.md").is_file(),
         "terms": terms,
     }
 
 
 def adrs(root: Path) -> list[str]:
-    """Relative paths of ADR files under docs/adr and src/*/docs/adr."""
-    found = list(root.glob("docs/adr/*.md")) + list(root.glob("src/*/docs/adr/*.md"))
-    return sorted(str(p.relative_to(root)) for p in found)
+    """Relative paths of ADR files under docs/adr of the root and of every context."""
+    found = {p for d in context_dirs(root) for p in d.glob("docs/adr/*.md")}
+    return sorted(str(p.relative_to(root.resolve())) for p in found)
 
 
 def similar_issues(root: Path, kind: str | None, title: str) -> list[str]:

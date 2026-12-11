@@ -19,6 +19,13 @@ Actively build and sharpen the project's domain model as you design: challenging
 
 Create `GLOSSARY.md` when the first term resolves. When several contexts exist, infer the one the topic belongs to; ask if unclear.
 
+## Starting point
+
+Run `contexts` first, then take the branch that fits:
+
+- **No glossary yet** ("define the domains of this code base"): bootstrap from the code. Read `AGENTS.md` or `README.md` and the top-level layout, and treat each package, tool or service that owns its own vocabulary as a context. Several contexts get one `GLOSSARY.md` each plus a `DOMAIN_MAP.md`; one context gets a single root `GLOSSARY.md`. Draft the terms, then take them through the session steps below with the user. When no user is present, write the draft and report every inferred term as unconfirmed.
+- **Glossary exists**: audit, and leave valid entries alone. Run `show`, `lint` and `usage`; report terms the code uses that have no entry, `_Avoid_` hits that are real contradictions, and lint findings; edit only what is wrong.
+
 ## During the session
 
 ### Challenge against the glossary

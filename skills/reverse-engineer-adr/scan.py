@@ -6,7 +6,7 @@ architectural decisions in a code folder so the model spends judgement on the
 ADR bar, not on finding files: layout and workspace markers, dependencies
 grouped by lock-in category, infrastructure files, architecture-shaped
 directories, comments that carry a rationale, and the ADRs that already exist.
-Standard library only.
+Standard library only, Python 3.9 or later.
 
 Usage:
     python3 scan.py [--root PATH] [--json] [--max-comments N]
@@ -19,8 +19,12 @@ import json
 import re
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+try:  # Python 3.11+; older interpreters use the line-based fallback below
+    import tomllib
+except ImportError:
+    tomllib = None
 
 SKIP_DIRS = {"fixtures", "testdata", "__snapshots__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "vendor", ".scratch", "site-packages"}
 MAX_FILE_BYTES = 300_000
@@ -80,6 +84,33 @@ def rel(root: Path, p: Path) -> str:
     return str(p.relative_to(root))
 
 
+def _dep_name(spec: str) -> str:
+    return re.split(r"[<>=!~\[; ]", spec.strip(), maxsplit=1)[0]
+
+
+def toml_deps_fallback(text: str, kind: str) -> list[str]:
+    """Dependency names from pyproject.toml or Cargo.toml text, without tomllib.
+
+    Reads the dependency arrays and tables by section header: enough for the
+    standard layouts, not a full TOML parser.
+    """
+    sections = re.split(r"^\[([^\]]+)\]\s*$", text, flags=re.MULTILINE)  # [pre, name, body, name, body, ...]
+    deps: list[str] = []
+    project_name = ""
+    for name, body in zip(sections[1::2], sections[2::2]):
+        if name == "project":
+            if m := re.search(r'^name\s*=\s*"([^"]+)"', body, re.MULTILINE):
+                project_name = m.group(1)
+            for arr in re.findall(r"^dependencies\s*=\s*\[(.*?)\]", body, re.MULTILINE | re.DOTALL):
+                deps += [_dep_name(x) for x in re.findall(r'"([^"]+)"', arr)]
+        elif name in ("project.optional-dependencies", "dependency-groups"):
+            for arr in re.findall(r"^[\w.-]+\s*=\s*\[(.*?)\]", body, re.MULTILINE | re.DOTALL):
+                deps += [_dep_name(x) for x in re.findall(r'"([^"]+)"', arr)]
+        elif name in ("tool.poetry.dependencies", "dependencies", "dev-dependencies") or name.endswith(".dependencies"):
+            deps += re.findall(r"^([A-Za-z0-9_.-]+)\s*=", body, re.MULTILINE)
+    return [d for d in deps if d and d != "python" and not (project_name and d == project_name)]
+
+
 def dep_names(path: Path) -> list[str]:
     """Dependency names declared in one manifest; [] for an unreadable or unknown one."""
     try:
@@ -88,6 +119,8 @@ def dep_names(path: Path) -> list[str]:
         if name == "package.json":
             data = json.loads(text)
             return [*data.get("dependencies", {}), *data.get("devDependencies", {})]
+        if name in ("pyproject.toml", "Cargo.toml") and tomllib is None:
+            return toml_deps_fallback(text, name)
         if name == "pyproject.toml":
             data = tomllib.loads(text)
             deps = [re.split(r"[<>=!~\[; ]", d, maxsplit=1)[0] for d in data.get("project", {}).get("dependencies", [])]
@@ -106,7 +139,7 @@ def dep_names(path: Path) -> list[str]:
             return re.findall(r"<artifactId>([^<]+)</artifactId>", text)
         if name in ("build.gradle", "build.gradle.kts"):
             return re.findall(r"[\"']([\w.\-]+:[\w.\-]+)(?::[\w.\-]+)?[\"']", text)
-    except (OSError, ValueError, tomllib.TOMLDecodeError):
+    except (OSError, ValueError):  # tomllib.TOMLDecodeError is a ValueError
         pass
     return []
 

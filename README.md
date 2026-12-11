@@ -4,7 +4,7 @@ The goal of this repository is to define software development practices that age
 
 It is my own interpretation of [Matt Pocock's work](https://github.com/mattpocock/skills), Geoffrey Huntley's [Ralph Loop](https://ghuntley.com/ralph), and the [DeepSeek and Agno super agent](https://www.agno.com/blog/building-a-super-agent-part-1).
 
-It should help non-software engineers use agents to code tools and applications for their own needs, and help me structure my own work.
+It should help non-software engineers use agents to code tools and applications for their own needs. It helps me to structure my own work using AI harnesses.
 
 ## Principles
 
@@ -13,7 +13,7 @@ It should help non-software engineers use agents to code tools and applications 
 * Build around the MVP principle, knowing the first version will have flaws. Avoid building a complex system before iteration 2.
 * Formalize specifications as markdown files, and formalize architecture and design decisions.
 * Use git to track changes and features, and CI/CD to deploy.
-* Always apply a clear separation of concerns to every component and service.
+* Always apply a clear separation of concerns to every module, interface and implementation.
 * Apply test-driven development.
 * Apply domain-driven design.
 * There is no such thing as a perfect prompt.
@@ -27,7 +27,7 @@ I did not use all his skills. I ported some, shortened them, and added tools to 
 
 ### [Ralph Loop core principles](https://ghuntley.com/ralph/)
 
-The Ralph Loop is an autonomous AI software engineering methodology created by Australian engineer Geoffrey Huntley in mid-2025. The approach is to run a loop that repeatedly feeds a prompt to a coding agent until a project is complete.
+The Ralph Loop is an autonomous AI software engineering methodology created by Australian engineer Geoffrey Huntley in mid-2025. The approach is to run a loop that repeatedly feeds a prompt to a coding agent until a project is complete. Last version of Claude Code, Bob are doing this loop. But this is interesting to study such implementation and adopt some of the principles:
 
 * Do one thing per loop. Use the context window for a single activity, and keep it small.
 * One git commit per task.
@@ -62,6 +62,10 @@ The original project was mostly tested by manually running the code. When portin
 ```sh
 while :; do cat prompt.md | claude -p --dangerously-skip-permissions; done
 ```
+
+#### My own loop tool
+
+I try to implement a ralph loop with the Agno sdk.
 
 ---
 
@@ -103,7 +107,7 @@ The skills in this repository can be used in the following AI harnesses:
 * **IBM Bob**: type `$` or `/skills` in Bob Shell to insert a skill reference. Bob IDE reads the same folders.
 * **Claude Code**: Claude loads a skill when the task matches its description. Invoke one directly with `/<name>`.
 
-Skills marked `disable-model-invocation` (`setup-skills`, `to-spec`, `to-tickets`, `implement`, `reverse-engineer-adr`) never run on their own: you must invoke them.
+Skills marked `disable-model-invocation` (`setup-skills`, `to-spec`, `to-tickets`, `implement`, `reverse-engineer-adr`, `triage`, `grill-with-docs`, `improve-codebase-architecture`) never run on their own: you must type the command yourself (`/to-spec ...`). An agent cannot start them, so the process below is human-driven: a prompt such as "run /setup-skills" sent to an agent fails, and the same text typed as the command works. The same holds for scripted or headless (`claude -p`) runs: begin the prompt with the command.
 
 A Ralph Loop implementation with Agno, also leveraging these skills, will be added later.
 
@@ -228,6 +232,16 @@ uv run skills/setup-skills/explore.py       # run a script in the environment
 
 Do not use `pip` or create other virtual environments.
 
+### Testing the skills
+
+Tests live in [`tests/skills/`](tests/skills) and run with `uv run pytest` (about 25 seconds, no network, no model calls).
+
+* **One file per skill** (`test_domain_modeling.py`, `test_tdd.py`, ...) tests that skill's scripts in isolation, the way an agent runs them: `python3 <skill-dir>/<script>` in a subprocess against a throwaway git repository. `test_structure.py` checks every skill: valid frontmatter, no `lint_skill.py` errors, scripts that still run on Python 3.9.
+* **`tests/skills/paths/`** chains the scripts along the two recommended processes (marker `paths`): `test_track_a.py` (setup, domain, ADRs, survey) and `test_track_b.py` (spec, tickets, implement frontier, tdd loop, worktrees). Each step's output must be accepted by the next, for example the tickets `to-tickets` publishes must be what `implement.py frontier` reads.
+* **What is not covered**: the model's judgement (which terms, which ADRs, how to slice tickets). The path tests play the agent by writing the files an agent would write. To re-check judgement after changing a skill, rerun the process on a real repository and log findings as in [`docs/validation/`](docs/validation).
+
+When a skill misbehaves, add the failing case as a test first (the log entry's ID goes in the test's docstring), then fix the skill. Known gaps that are not fixed yet are written as `xfail(strict=True)` tests, so they turn red the moment they are fixed and the marker can be removed.
+
 # Reference
 
 Some skills are invoked automatically by agents when doing a task, while others are meant to be called by a human.
@@ -242,6 +256,10 @@ Some skills are invoked automatically by agents when doing a task, while others 
 * [tdd](skills/tdd/SKILL.md): Test-driven development, red then green, one slice at a time, with `tdd.py` running pytest, Maven or Gradle.
 * [implement](skills/implement/SKILL.md): Implement a spec or a set of tickets on one integration branch with parallel subagents.
 * [code-review](skills/code-review/SKILL.md): Review changes along two axes, coding standards and spec conformance, using parallel subagents.
+* [triage](skills/triage/SKILL.md): Move issues and external PRs through the triage roles; `triage.py` builds the attention queue, applies roles and the AI disclaimer, keeps the `.out-of-scope/` base and lints agent briefs.
+* [grilling](skills/grilling/SKILL.md): Interview the user in rounds over a design tree until nothing is left assumed.
+* [grill-with-docs](skills/grill-with-docs/SKILL.md): `grilling` plus `domain-modeling`: sharpen a plan while the glossary and ADRs are written as decisions land.
+* [improve-codebase-architecture](skills/improve-codebase-architecture/SKILL.md): Rank deepening candidates with `survey.py` (flags, hot spots, overlap), render them as an HTML report with `report.py`, then grill the chosen one.
 
 ## Production
 

@@ -25,3 +25,13 @@ package-dir = {"" = "skills/setup-skills", "domain_modeling" = "skills/domain-mo
 py-modules = ["explore", "apply"]
 packages = ["domain_modeling"]
 
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "paths: process-path tests that chain several skills' scripts (Track A, Track B)",
+]

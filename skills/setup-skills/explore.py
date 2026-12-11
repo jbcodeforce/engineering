@@ -132,11 +132,10 @@ def find_files(root: Path, name: str) -> list[str]:
 
 
 def triage_installed(root: Path, skill_dir: Path) -> dict:
-    """Detect whether the `triage` skill is installed.
+    """Detect whether the `triage` skill is installed (informational: the labels are written either way).
 
     Checks sibling skills, the repo's .agents/.claude/.bob skill folders, then the
-    same folders in the home directory. Its presence decides whether the triage
-    labels section of the setup runs at all.
+    same folders in the home directory.
     Returns {"installed": bool, "location": str | None}.
     """
     candidates = [
@@ -237,16 +236,16 @@ def explore(root: Path, skill_dir: Path) -> dict:
         "scratch_dir": scratch,
         "triage_skill": triage,
         "bounded_contexts": contexts,
-        "recommendations": recommend(remotes, scratch, triage, contexts, agent_files),
+        "recommendations": recommend(remotes, scratch, contexts, agent_files),
     }
 
 
-def recommend(remotes, scratch, triage, contexts, agent_files) -> dict:
+def recommend(remotes, scratch, contexts, agent_files) -> dict:
     """Turn the findings into a default answer for each question the setup asks.
 
     A: issue tracker (GitHub, then GitLab remote, then local markdown if
        .scratch/ exists, else ask).
-    B: triage labels (skipped when the triage skill is not installed).
+    B: triage labels (always on: to-spec, to-tickets and code-review read the mapping).
     C: domain docs layout (single-context unless several contexts were found).
     Also picks the file for the `## Agent skills` block: AGENTS.md, then
     CLAUDE.md, else ask the user. Never creates one when the other exists.
@@ -273,12 +272,8 @@ def recommend(remotes, scratch, triage, contexts, agent_files) -> dict:
     a["skip"] = False
 
     # Section B
-    b = (
-        {"skip": False, "answer": "yes (keep default labels)",
+    b = {"skip": False, "answer": "yes (keep default labels)",
          "labels": ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix"]}
-        if triage["installed"]
-        else {"skip": True, "reason": "`triage` skill not installed; omit Triage labels block and docs/agents/triage-labels.md"}
-    )
 
     # Section C
     if len(contexts) > 1:
@@ -331,7 +326,7 @@ def render(f: dict) -> str:
     L.append(f"- `docs/agents/` existing output: {f['docs_agents_existing'] or 'none'}")
     L.append(f"- `.scratch/`: {yn(f['scratch_dir'])}")
     t = f["triage_skill"]
-    L.append(f"- `triage` skill installed: {yn(t['installed'])}" + (f" ({t['location']})" if t["location"] else ""))
+    L.append(f"- `triage` skill installed: {yn(t['installed'])}" + (f" ({t['location']})" if t["location"] else " (labels are written anyway; `/triage` is unavailable)"))
     L.append(f"- bounded contexts: {f['bounded_contexts'] or '1 (single, repo root)'}")
 
     rec = f["recommendations"]

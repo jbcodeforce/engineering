@@ -39,7 +39,13 @@ Design **deep modules**: a lot of behaviour behind a small interface, placed at 
 
 ## Finding candidates
 
-Run `python3 <skill-dir>/survey.py [--root PATH]` (Python sources). It ranks modules by statements per unit of interface, lists pass-through functions, fan-in and the I/O each module touches (the dependency category in [DEEPENING.md](DEEPENING.md)), and groups shallow modules that import each other into clusters. The ratio is a triage lens: confirm each candidate with the deletion test by reading the code. For Java, apply the same questions by hand.
+Run `python3 <skill-dir>/survey.py [--root PATH]` (Python sources; needs no install). Per module it reports interface surface, statements behind it, pass-through functions, fan-in and the I/O touched (the hint for the dependency category in [DEEPENING.md](DEEPENING.md)), plus three flags and two lists:
+
+- **SHALLOW**: little behaviour per unit of interface. **WIDE**: a very large surface, often several concerns in one module. **CLI**: an argparse or Typer entry point, never SHALLOW, since its options inflate the interface by design.
+- A function with many parameters is listed under its module as a wide function.
+- **Clusters** of shallow modules that import each other, and **public names defined in several modules**, which show overlap to merge.
+
+The flags are triage: confirm each candidate with the deletion test by reading the code, and report it as modules, problem, dependency category and proposed interface. For Java, apply the same questions by hand.
 
 ## Going deeper
 

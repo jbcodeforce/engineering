@@ -54,6 +54,17 @@ def repo_root(start: Path | None = None) -> Path:
         return start
 
 
+def forms(word: str) -> str:
+    """Regex matching `word` and its plural (`group` -> groups, `query` -> queries)."""
+    w = re.escape(word)
+    return w[:-1] + "(?:y|ies)" if word.lower().endswith("y") else w + "(?:s|es)?"
+
+
+def is_known(ref: str, names: set[str]) -> bool:
+    """True when a bolded reference names a defined term, singular or plural."""
+    return any(re.fullmatch(forms(n), ref, re.IGNORECASE) for n in names)
+
+
 def discover(root: Path) -> dict:
     """Contexts as {name, glossary, adr_dir}; the system-wide ADR dir is root/docs/adr."""
     contexts: list[dict] = []
@@ -142,7 +153,7 @@ def lint_glossary(path: Path) -> list[tuple[str, int, str]]:
         if t["term"].lower() in avoided:
             out.append(("ERROR", t["line"], f"'{t['term']}' is defined and also listed under _Avoid_ of '{avoided[t['term'].lower()]}'"))
         for ref in BOLD.findall(t["definition"]):
-            if ref.lower() not in names:
+            if not is_known(ref, set(names)):
                 out.append(("WARN", t["line"], f"'{t['term']}' bolds '{ref}', which is not a defined term"))
     return out
 
@@ -206,8 +217,8 @@ def usage(info: dict, only: list[str]) -> dict:
             entries.append({"context": c["name"], "term": t["term"], "avoid": t["avoid"]})
     files = repo_files(root, exclude)
     for e in entries:
-        canon = re.compile(rf"\b{re.escape(e['term'])}\b", re.IGNORECASE)
-        avoid = [re.compile(rf"\b{re.escape(a)}\b", re.IGNORECASE) for a in e["avoid"]]
+        canon = re.compile(rf"\b{forms(e['term'])}\b", re.IGNORECASE)
+        avoid = [re.compile(rf"\b{forms(a)}\b", re.IGNORECASE) for a in e["avoid"]]
         e["canonical_files"], e["avoid_hits"] = 0, []
         for f in files:
             try:
