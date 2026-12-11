@@ -26,10 +26,10 @@ REMOTE_URL = re.compile(
     r"^(?:(?:https?|ssh|git)://)?(?:[^@/\s]+@)?(?P<host>[^/:\s]+)(?::\d+)?[/:](?P<path>.+?)(?:\.git)?/?$"
 )
 AGENT_SKILLS_HEADING = re.compile(r"^##\s+Agent skills\s*$", re.MULTILINE)
-LEGACY_NAME = re.compile(r"\bCONTEXT(-MAP)?\.md\b")
+LEGACY_NAME = re.compile(r"\b(?:CONTEXT(?:-MAP)?|GLOSSARY-MAP)\.md\b")
 MAP_LINK = re.compile(r"\]\((?P<target>[^)\s]+GLOSSARY\.md)\)|`(?P<code>[^`\s]*GLOSSARY\.md)`")
 
-LEGACY_RENAMES = {"CONTEXT.md": "GLOSSARY.md", "CONTEXT-MAP.md": "GLOSSARY-MAP.md"}
+LEGACY_RENAMES = {"CONTEXT.md": "GLOSSARY.md", "CONTEXT-MAP.md": "DOMAIN_MAP.md", "GLOSSARY-MAP.md": "DOMAIN_MAP.md"}
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".scratch"}
 
 
@@ -158,7 +158,7 @@ def bounded_contexts(root: Path, glossary_map_present: bool) -> list[str]:
     """Guess the repo's bounded contexts (DDD sense) from on-disk conventions.
 
     Signals: GLOSSARY.md/CONTEXT.md files below the root, src/*/docs/adr
-    directories, and links in GLOSSARY-MAP.md/CONTEXT-MAP.md. Returns sorted
+    directories, and links in DOMAIN_MAP.md and its legacy names. Returns sorted
     relative directories; more than one means the multi-context layout is worth
     offering. A heuristic only: the setup skill tells the user to verify it.
     """
@@ -170,7 +170,7 @@ def bounded_contexts(root: Path, glossary_map_present: bool) -> list[str]:
                 contexts.add(parent)
     contexts.update(str(Path(d).parent.parent) for d in find_dirs(root, "src/*/docs/adr"))
     if glossary_map_present:
-        for fname in ("GLOSSARY-MAP.md", "CONTEXT-MAP.md"):
+        for fname in ("DOMAIN_MAP.md", "GLOSSARY-MAP.md", "CONTEXT-MAP.md"):
             f = root / fname
             if f.is_file():
                 for m in MAP_LINK.finditer(f.read_text(errors="replace")):
@@ -204,7 +204,7 @@ def explore(root: Path, skill_dir: Path) -> dict:
             ),
         }
 
-    domain_files = {n: (root / n).is_file() for n in ("GLOSSARY.md", "GLOSSARY-MAP.md", *LEGACY_RENAMES)}
+    domain_files = {n: (root / n).is_file() for n in ("GLOSSARY.md", "DOMAIN_MAP.md", *LEGACY_RENAMES)}
     legacy = [
         {"from": old, "to": new, "git_mv": f"git mv {old} {new}"}
         for old, new in LEGACY_RENAMES.items()
@@ -223,7 +223,7 @@ def explore(root: Path, skill_dir: Path) -> dict:
     adr_dirs = find_dirs(root, "docs/adr") + find_dirs(root, "src/*/docs/adr")
     scratch = (root / ".scratch").is_dir()
     triage = triage_installed(root, skill_dir)
-    contexts = bounded_contexts(root, domain_files["GLOSSARY-MAP.md"] or domain_files["CONTEXT-MAP.md"])
+    contexts = bounded_contexts(root, any(domain_files[n] for n in ("DOMAIN_MAP.md", "GLOSSARY-MAP.md", "CONTEXT-MAP.md")))
 
     return {
         "root": str(root),

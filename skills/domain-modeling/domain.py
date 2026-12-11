@@ -39,6 +39,7 @@ MAP_LINK = re.compile(r"\[([^\]]+)\]\(([^)]+GLOSSARY\.md)\)")
 CODEISH = re.compile(r"`|\b[\w./-]+\.(?:py|tsx?|jsx?|json|toml|ya?ml|sh)\b|(?<![\w/])(?:src|docs|tests?|scripts)/")
 GLOSSARY_SECTIONS = {"Language", "Relationships", "Flagged ambiguities"}
 ADR_SECTIONS = {"Considered Options", "Consequences"}
+MAP_NAME = "DOMAIN_MAP.md"
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".scratch"}
 TEXT_SUFFIXES = {".py", ".md", ".ts", ".tsx", ".js", ".jsx", ".json", ".toml", ".yaml", ".yml", ".sh", ".sql", ".java", ".go", ".rs", ".kt"}
 
@@ -57,12 +58,12 @@ def discover(root: Path) -> dict:
     """Contexts as {name, glossary, adr_dir}; the system-wide ADR dir is root/docs/adr."""
     contexts: list[dict] = []
     problems: list[str] = []
-    gmap = root / "GLOSSARY-MAP.md"
+    gmap = root / MAP_NAME
     if gmap.is_file():
         for name, link in MAP_LINK.findall(gmap.read_text(encoding="utf-8")):
             glossary = (gmap.parent / link).resolve()
             if not glossary.is_file():
-                problems.append(f"GLOSSARY-MAP.md links to missing {link}")
+                problems.append(f"{gmap.name} links to missing {link}")
                 continue
             contexts.append({"name": name, "glossary": str(glossary), "adr_dir": str(glossary.parent / "docs" / "adr")})
         mode = "multi"
@@ -195,7 +196,7 @@ def usage(info: dict, only: list[str]) -> dict:
     root = Path(info["root"])
     wanted = {w.lower() for w in only}
     entries = []
-    exclude = {Path(c["glossary"]).resolve() for c in info["contexts"]} | {(root / "GLOSSARY-MAP.md").resolve()}
+    exclude = {Path(c["glossary"]).resolve() for c in info["contexts"]} | {(root / MAP_NAME).resolve()}
     for d in adr_dirs(info):
         exclude |= {p.resolve() for p in d.glob("*.md")}
     for c in info["contexts"]:
@@ -286,9 +287,9 @@ def main() -> int:
         return 1 if info["problems"] else 0
 
     if args.cmd == "lint":
-        results: list[dict] = [{"level": "ERROR", "file": "GLOSSARY-MAP.md", "line": 0, "message": p} for p in info["problems"]]
+        results: list[dict] = [{"level": "ERROR", "file": MAP_NAME, "line": 0, "message": p} for p in info["problems"]]
         if info["mode"] == "none":
-            results.append({"level": "WARN", "file": ".", "line": 0, "message": "no GLOSSARY.md or GLOSSARY-MAP.md"})
+            results.append({"level": "WARN", "file": ".", "line": 0, "message": "no GLOSSARY.md or DOMAIN_MAP.md"})
         for c in info["contexts"]:
             for level, line, msg in lint_glossary(Path(c["glossary"])):
                 results.append({"level": level, "file": str(Path(c["glossary"]).relative_to(info["root"])), "line": line, "message": msg})
@@ -307,7 +308,7 @@ def main() -> int:
         if args.json:
             print(json.dumps(result, indent=2))
         elif not result["contexts"]:
-            print("no GLOSSARY.md or GLOSSARY-MAP.md found")
+            print("no GLOSSARY.md or DOMAIN_MAP.md found")
         else:
             for c in result["contexts"]:
                 print(f"# {c['context']} ({c['glossary']})")

@@ -114,7 +114,7 @@ python3 ~/.claude/skills/domain-modeling/domain.py lint          # check glossar
 python3 ~/.claude/skills/domain-modeling/domain.py usage Order   # where a term and its _Avoid_ synonyms appear in the code
 ```
 
-The definitions themselves are plain markdown: `GLOSSARY.md` at the repo root (or one per context listed in `GLOSSARY-MAP.md`), and the decisions in `docs/adr/NNNN-*.md`. `show` prints them (pass term names to filter), `contexts` prints their paths, and `usage` with no term checks every defined term. Use `--json` on any command for machine-readable output. Replace `~/.claude/skills` with the folder you linked the skills into.
+The definitions themselves are plain markdown: `GLOSSARY.md` at the repo root (or one per context listed in `DOMAIN_MAP.md`), and the decisions in `docs/adr/NNNN-*.md`. `show` prints them (pass term names to filter), `contexts` prints their paths, and `usage` with no term checks every defined term. Use `--json` on any command for machine-readable output. Replace `~/.claude/skills` with the folder you linked the skills into.
 
 ### Python tooling
 

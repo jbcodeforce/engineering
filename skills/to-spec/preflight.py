@@ -84,7 +84,7 @@ def glossary(root: Path) -> dict:
         terms += GLOSSARY_TERM.findall(p.read_text(errors="replace"))
     return {
         "files": [str(p.relative_to(root)) for p in files],
-        "map": (root / "GLOSSARY-MAP.md").is_file(),
+        "map": (root / "DOMAIN_MAP.md").is_file(),
         "terms": terms,
     }
 

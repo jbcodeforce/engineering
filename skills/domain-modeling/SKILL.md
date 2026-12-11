@@ -11,7 +11,7 @@ Actively build and sharpen the project's domain model as you design: challenging
 
 | Command | Use |
 | --- | --- |
-| `contexts` | which glossaries and ADR folders exist (single repo-root context, or the contexts listed in `GLOSSARY-MAP.md`) |
+| `contexts` | which glossaries and ADR folders exist (single repo-root context, or the contexts listed in `DOMAIN_MAP.md`) |
 | `show [TERM ...]` | the current model: per context, description, terms with definitions and `_Avoid_` synonyms, and ADR titles |
 | `usage [TERM ...]` | where each term and its `_Avoid_` synonyms appear in the repo |
 | `lint` | glossary and ADR structure; fix every ERROR |
