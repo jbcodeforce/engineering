@@ -7,7 +7,7 @@ or `needs-info` when the spec has open questions. Never commits or pushes.
 Standard library only.
 
 Usage:
-    python3 publish.py SPEC.md --title "Short title" [--dry-run] [--role ROLE]
+    python3 publish.py SPEC.md --title "Short title" [--issue N] [--dry-run] [--role ROLE]
 """
 
 from __future__ import annotations
@@ -58,6 +58,7 @@ def main() -> int:
     ap.add_argument("--title", required=True)
     ap.add_argument("--root", type=Path, help="repo root (default: git toplevel of cwd)")
     ap.add_argument("--role", choices=ROLES, help="force a triage role instead of the automatic choice")
+    ap.add_argument("--issue", type=int, help="update this existing issue (GitHub only) instead of creating one")
     ap.add_argument("--dry-run", action="store_true", help="print what would happen, publish nothing")
     args = ap.parse_args()
 
@@ -87,6 +88,12 @@ def main() -> int:
         return 0
 
     spec = args.spec.resolve()
+    if args.issue is not None:
+        if kind != "github":
+            print("error: --issue is only supported for the GitHub tracker", file=sys.stderr)
+            return 2
+        return publish_cli(["gh", "issue", "edit", str(args.issue), "--title", args.title,
+                            "--add-label", label, "--body-file", str(spec)], root)
     if kind == "github":
         return publish_cli(["gh", "issue", "create", "--title", args.title, "--label", label,
                             "--body-file", str(spec)], root)

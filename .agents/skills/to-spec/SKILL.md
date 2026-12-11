@@ -26,7 +26,7 @@ Scripts sit next to this file (standard library only). Run them with `python3 <s
 
 4. **Lint.** Run `lint_spec.py <file>` and fix every ERROR. Fix the warnings that you agree with.
 
-5. **Publish.** Run `publish.py <file> --title "<title>"`. It re-lints, files the spec in the tracker with `ready-for-agent`, or with `needs-info` when the spec has open questions, and prints the URL. Report the URL, the label applied, and any assumptions the user should re-check. Never commit or push.
+5. **Publish.** Run `publish.py <file> --title "<title>"`. It re-lints, files the spec in the tracker with `ready-for-agent`, or with `needs-info` when the spec has open questions, and prints the URL. To update an existing GitHub issue instead of creating one, add `--issue <number>`; it replaces the body and title and adds the label, but never removes an old one, so tell the user to drop a stale `needs-info` by hand. Report the URL, the label applied, and any assumptions the user should re-check. Never commit or push.
 
 <spec-template>
 
