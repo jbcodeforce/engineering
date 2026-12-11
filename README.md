@@ -136,6 +136,7 @@ Some skills will be automatically invoked by agents when doing a task, while som
 
 * [to-spec](skills/to-spec/SKILL.md): Turn the current conversation into a spec and publish it to the project issue tracker.
 * [domain-modeling](skills/domain-modeling/SKILL.md): Build and sharpen a project's domain model: glossary (`GLOSSARY.md`) and ADRs, with `domain.py` to list contexts, lint and find term usage.
+* [reverse-engineer-adr](skills/reverse-engineer-adr/SKILL.md): Recover ADRs from an existing codebase: `scan.py` gathers the static evidence (layout, lock-in dependencies, infrastructure, rationale comments, existing ADRs), the model applies the ADR bar, and `domain.py` creates and lints the files.
 
 ## Production
 
