@@ -7,8 +7,13 @@ Issues and specs for this repo live as markdown files in `.scratch/`.
 - One feature per directory: `.scratch/<feature-slug>/`
 - The spec is `.scratch/<feature-slug>/spec.md`
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
-- Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
+- Triage state is recorded as a `Status:` line at the top of each issue file (see `triage-labels.md` for the role strings)
+- Blocking edges are a `Blocked by:` line under `Status:`, listing ticket numbers (`Blocked by: 01, 02`) or `none`. A ticket is startable when every blocker is closed
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading
+
+## When a skill says "close" a ticket
+
+Set its `Status:` line to `done`, then append the explanation under `## Comments`.
 
 ## When a skill says "publish to the issue tracker"
 
