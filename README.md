@@ -37,11 +37,11 @@ The Ralph Loop is an autonomous AI software engineering methodology created by A
 
 Matt's work is excellent, and I want to build from there, with a light difference, that **anything that can be done with code, tools, should be, to limit the context size of any skills and to be less impacted by halucinations**. This is basically applying hybrid AI, so coding business rules when those can be enforced via code.
 
-I did not use all his skills, and I complement the `.agents/skills` with Ralph loop skills.
+I did not use all his skills, and I complement the `skills/` with Ralph loop skills.
 
 ## How to use this repository
 
-Skills live in [`.agents/skills/`](.agents/skills), one directory per skill, each with a `SKILL.md` that follows the [Agent Skills specification](https://agentskills.io/specification). Pi, IBM Bob and Claude Code all load that format, so the same skills work in all three. Only the folder each tool scans differs.
+Skills live in [`skills/`](skills), one directory per skill, each with a `SKILL.md` that follows the [Agent Skills specification](https://agentskills.io/specification). Pi, IBM Bob and Claude Code all load that format, so the same skills work in all three. Only the folder each tool scans differs.
 
 Clone the repository once, then either work inside it or link its skills into your tools.
 
@@ -71,19 +71,50 @@ To scope the skills to one project, pass that project's folder instead, for exam
 
 ### Use the skills
 
+The skills defined in this repository can be used in the following AI Harness:
+
 * **Pi**: skills are advertised by name and description and loaded when a task matches. Force one with `/skill:<name>`, and run `/reload` after changing a skill.
 * **IBM Bob**: type `$` or `/skills` in Bob Shell to insert a skill reference. Bob IDE reads the same folders.
 * **Claude Code**: Claude loads a skill when the task matches its description. Invoke one directly with `/<name>`.
 
+See []()
+
+A ralph loop agno implementation will be done that is also leveraging those skills.
+
 ### Configure a repository for the skills
 
-Open the target repository in your agent and run the `setup-skills` skill:
+Open the target git repository in your agent and run the `/setup-skills` skill:
 
 * `/skill:setup-skills` in Pi
 * `$setup-skills` or `/skills` in Bob
 * `/setup-skills` in Claude Code. 
 
 Skill is marked `disable-model-invocation`, so the agent never runs it on its own. It inspects the repo, then writes an `## Agent skills` block to `CLAUDE.md` or `AGENTS.md` and detail files under `docs/agents/`, covering the issue tracker, triage labels and domain docs. The other skills read those files. See [`GLOSSARY.md`](GLOSSARY.md) for the terms.
+
+### Common human commands
+
+* Review existing code base
+    * prompt:
+
+* Brainstorm and then create a specification:
+    * Prompt: I want to implement a ... let brainstorm on what could be some requirements
+    * Prompt: using /to-spec create a spec for future implementation
+
+* Define the domain of an application
+    * Prompt: using /domain-modeling defines the domains of this code base
+
+* Get the current domain definitions of a repository
+    * Prompt: using /domain-modeling, summarize the current domain language of this repo
+    * Or without an agent, from the root of the target repository (the script resolves the repo from the current directory, so point it at the linked skill):
+
+```sh
+python3 ~/.claude/skills/domain-modeling/domain.py show          # print the current terms, definitions and ADR titles
+python3 ~/.claude/skills/domain-modeling/domain.py contexts      # where the glossaries and ADR folders are
+python3 ~/.claude/skills/domain-modeling/domain.py lint          # check glossary and ADR structure
+python3 ~/.claude/skills/domain-modeling/domain.py usage Order   # where a term and its _Avoid_ synonyms appear in the code
+```
+
+The definitions themselves are plain markdown: `GLOSSARY.md` at the repo root (or one per context listed in `GLOSSARY-MAP.md`), and the decisions in `docs/adr/NNNN-*.md`. `show` prints them (pass term names to filter), `contexts` prints their paths, and `usage` with no term checks every defined term. Use `--json` on any command for machine-readable output. Replace `~/.claude/skills` with the folder you linked the skills into.
 
 ### Python tooling
 
@@ -92,7 +123,7 @@ Python code in this repository is managed by [uv](https://docs.astral.sh/uv/), w
 ```sh
 uv sync                                             # create or update .venv from uv.lock
 uv add <package>                                    # add a dependency
-uv run .agents/skills/setup-skills/explore.py       # run a script in the environment
+uv run skills/setup-skills/explore.py       # run a script in the environment
 ```
 
 Do not use `pip` or create other virtual environments.
@@ -103,8 +134,9 @@ Some skills will be automatically invoked by agents when doing a task, while som
 
 ## Engineering
 
-* [to-spec](.agents/skills/to-spec/SKILL.md): Turn the current conversation into a spec and publish it to the project issue tracker.
+* [to-spec](skills/to-spec/SKILL.md): Turn the current conversation into a spec and publish it to the project issue tracker.
+* [domain-modeling](skills/domain-modeling/SKILL.md): Build and sharpen a project's domain model: glossary (`GLOSSARY.md`) and ADRs, with `domain.py` to list contexts, lint and find term usage.
 
 ## Production
 
-* [writing-for-agents](.agents/skills/writing-for-agents/SKILL.md): Writing documents for agents: skills, AGENTS.md/CLAUDE.md, and any doc an agent reaches by a pointer
+* [writing-for-agents](skills/writing-for-agents/SKILL.md): Writing documents for agents: skills, AGENTS.md/CLAUDE.md, and any doc an agent reaches by a pointer

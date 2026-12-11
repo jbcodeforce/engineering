@@ -20,7 +20,7 @@ fi
 
 TARGET_DIR="${1%/}"                          # strip trailing slash
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SKILLS_DIR="$REPO_ROOT/.agents/skills"
+SKILLS_DIR="$REPO_ROOT/skills"
 
 if [[ ! -d "$SKILLS_DIR" ]]; then
   echo "Error: skills directory not found at $SKILLS_DIR" >&2

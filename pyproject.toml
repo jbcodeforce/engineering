@@ -10,14 +10,18 @@ dependencies = [
 ]
 
 [project.scripts]
-explore = "explore:main"
-apply = "apply:main"
+setup-explore = "explore:main"
+setup-apply = "apply:main"
+domain = "domain_modeling.domain:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
-# Only the setup-skills scripts are exposed as modules.
+# Only the scripts exposed as commands are packaged. The skill directories are not
+# valid package names (hyphens), so domain-modeling is mapped to domain_modeling.
 [tool.setuptools]
-package-dir = {"" = ".agents/skills/setup-skills"}
+package-dir = {"" = "skills/setup-skills", "domain_modeling" = "skills/domain-modeling"}
 py-modules = ["explore", "apply"]
+packages = ["domain_modeling"]
+
