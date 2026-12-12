@@ -7,12 +7,14 @@ requires-python = ">=3.13"
 dependencies = [
     "agno>=3.3.2",
     "openai>=3.66.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [project.scripts]
 setup-explore = "explore:main"
 setup-apply = "apply:main"
 domain = "domain_modeling.domain:main"
+ralph = "ralph_loop_agno.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -21,9 +23,12 @@ build-backend = "setuptools.build_meta"
 # Only the scripts exposed as commands are packaged. The skill directories are not
 # valid package names (hyphens), so domain-modeling is mapped to domain_modeling.
 [tool.setuptools]
-package-dir = {"" = "skills/setup-skills", "domain_modeling" = "skills/domain-modeling"}
+package-dir = {"" = "skills/setup-skills", "domain_modeling" = "skills/domain-modeling", "ralph_loop_agno" = "src/ralph_loop_agno"}
 py-modules = ["explore", "apply"]
-packages = ["domain_modeling"]
+packages = ["domain_modeling", "ralph_loop_agno"]
+
+[tool.setuptools.package-data]
+ralph_loop_agno = ["prompts/*.md"]
 
 [dependency-groups]
 dev = [
@@ -32,6 +37,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests/ralph"]
 markers = [
     "paths: process-path tests that chain several skills' scripts (Track A, Track B)",
 ]

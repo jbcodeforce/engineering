@@ -65,7 +65,19 @@ while :; do cat prompt.md | claude -p --dangerously-skip-permissions; done
 
 #### My own loop tool
 
-I try to implement a ralph loop with the Agno sdk.
+A Ralph loop with the Agno sdk and a local OpenAI-compatible LLM lives in [`src/ralph_loop_agno`](src/ralph_loop_agno). Configure `LLM_BASE_URL`, `LLM_MODEL` and `WORKSPACE_DIR` (environment or a dotenv file, `ML_ENV_FILE` to pick it), then:
+
+```sh
+uv run ralph planning --repo /path/to/target --branch demo   # writes IMPLEMENTATION_PLAN.md
+uv run ralph building --repo /path/to/target --branch demo   # one commit per task, on ralph/demo
+```
+
+Options: `--max-iterations N` (default 20), `--max-failures N` (failures before a task is blocked, default 3) and `--skills-dir DIR` (skills offered to the model; default is this repository's `skills/`, which exists only in a source checkout or editable install).
+
+* Work happens in a separate worktree on `ralph/<name>`; nothing is pushed or merged. A failed task leaves a clean worktree and no commit. Its failure count is kept in the worktree's git dir, so a rerun on the same branch resumes it.
+* A task whose tests pass without any file change is already satisfied: it is marked done in a plan-only commit.
+* Library use: `run_loop(...)` logs per-iteration progress on the `ralph_loop_agno` logger. The CLI configures it; a library caller runs `logging.basicConfig(level=logging.INFO)`.
+* Confinement: the file tools are scoped to the worktree. The shell tool refuses `..`, `~`, `$`/backtick expansion, `git` and absolute paths outside the worktree. This is a guard, not a sandbox: a program the model runs (`python -c ...`) can still build a path at run time and reach anything your OS user can. Use an OS-level sandbox if you need more.
 
 ---
 
