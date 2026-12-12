@@ -1,28 +1,53 @@
+"""Loop configuration, read from the environment (and a dotenv file when no mapping is given)."""
 
+from __future__ import annotations
 
 import os
-from dotenv import load_dotenv
+from dataclasses import dataclass
 from pathlib import Path
-load_dotenv()
+from typing import Mapping, Optional
 
-CODE_ROOT = Path(__file__).resolve().parent
+from dotenv import load_dotenv
 
-_env_file = os.getenv("ML_ENV_FILE", ".env")
-if _env_file:
-    load_dotenv(_env_file)
-else:
-    load_dotenv()
+from ralph_loop_agno.errors import RalphError
+
+REQUIRED = ("LLM_BASE_URL", "LLM_MODEL", "WORKSPACE_DIR")
 
 
-TMP_DIR = CODE_ROOT / "tmp"
+class ConfigError(RalphError):
+    """A required setting is missing or invalid."""
 
-DEFAULT_LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://127.0.0.1:7999/v1")
-DEFAULT_LLM_MODEL = os.getenv("LLM_MODEL", "Inkling-2-Mini-oQ4e-mtp")
-DEFAULT_LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.1"))
-DEFAULT_LLM_API_KEY = os.getenv("LLM_API_KEY", "local-key")
-EMBEDDER_MODEL = os.getenv("EMBEDDER_MODEL", "bge-small-en-v1.5-8bit")       # optional -> enables KB
-EMBEDDER_BASE_URL = os.getenv("EMBEDDER_BASE_URL", DEFAULT_LLM_BASE_URL)
 
-print(f"DEFAULT_LLM_BASE_URL= {DEFAULT_LLM_BASE_URL}")
-print(f"EMBEDDER_BASE_URL= {EMBEDDER_BASE_URL}")
-print(f"DEFAULT_LLM_MODEL= {DEFAULT_LLM_MODEL}")
+@dataclass(frozen=True)
+class Config:
+    llm_base_url: str
+    llm_model: str
+    workspace_dir: Path
+    llm_temperature: float = 0.1
+    llm_api_key: str = "local-key"
+    # Kept for a later feature (knowledge base); the loop does not use them.
+    embedder_model: str = "bge-small-en-v1.5-8bit"
+    embedder_base_url: str = ""
+
+
+def load_config(env: Optional[Mapping[str, str]] = None) -> Config:
+    """Build a Config. With `env=None`, load the dotenv file once, then read `os.environ`."""
+    if env is None:
+        load_dotenv(os.getenv("ML_ENV_FILE", ".env"))
+        env = os.environ
+    for name in REQUIRED:
+        if not env.get(name):
+            raise ConfigError(f"Missing required environment variable {name}")
+    try:
+        temperature = float(env.get("LLM_TEMPERATURE", "0.1"))
+    except ValueError:
+        raise ConfigError(f"LLM_TEMPERATURE must be a number, got {env['LLM_TEMPERATURE']!r}") from None
+    return Config(
+        llm_base_url=env["LLM_BASE_URL"],
+        llm_model=env["LLM_MODEL"],
+        workspace_dir=Path(env["WORKSPACE_DIR"]).expanduser(),
+        llm_temperature=temperature,
+        llm_api_key=env.get("LLM_API_KEY", "local-key"),
+        embedder_model=env.get("EMBEDDER_MODEL", "bge-small-en-v1.5-8bit"),
+        embedder_base_url=env.get("EMBEDDER_BASE_URL", env["LLM_BASE_URL"]),
+    )

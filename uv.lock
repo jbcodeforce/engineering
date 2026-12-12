@@ -103,6 +103,7 @@ source = { editable = "." }
 dependencies = [
     { name = "agno" },
     { name = "openai" },
+    { name = "python-dotenv" },
 ]
 
 [package.dev-dependencies]
@@ -114,6 +115,7 @@ dev = [
 requires-dist = [
     { name = "agno", specifier = ">=3.3.2" },
     { name = "openai", specifier = ">=3.66.0" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 
 [package.metadata.requires-dev]
