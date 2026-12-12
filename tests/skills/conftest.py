@@ -92,6 +92,7 @@ def fake_gh(tmp_path, monkeypatch):
         script = f"""#!/bin/bash
 args="$*"
 if [ "$1 $2 $3" = "issue create --help" ]; then {'echo "--blocked-by --parent"' if native_edges else 'true'}; exit 0; fi
+if [ "$1 $2" = "label create" ]; then echo "$args" >> "{log}"; exit 0; fi
 if [ "$1 $2" = "issue create" ]; then
   echo "$args" >> "{log}"
   f=""; while [ $# -gt 0 ]; do [ "$1" = "--body-file" ] && f=$2; shift; done

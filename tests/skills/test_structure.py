@@ -54,3 +54,13 @@ def test_script_help_runs(script):
     r = run(script.parent.name, script.name, "--help")
     assert r.rc == 0, r.text
     assert "usage" in r.text.lower()
+
+
+def test_reverse_engineer_adr_reads_the_adr_format_without_starting_domain_modeling():
+    """The domain-modeling skill is interactive (a human step); reverse-engineer-adr only reads its file and runs its script."""
+    skill = SKILLS / "reverse-engineer-adr" / "SKILL.md"
+    text = skill.read_text()
+    assert "Skill tool" not in text and "call the Skill" not in text
+    assert (skill.parent / "../domain-modeling/ADR-FORMAT.md").resolve().is_file()
+    assert (skill.parent / "../domain-modeling/domain.py").resolve().is_file()
+    assert "../domain-modeling/domain.py" in text

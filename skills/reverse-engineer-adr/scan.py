@@ -26,7 +26,7 @@ try:  # Python 3.11+; older interpreters use the line-based fallback below
 except ImportError:
     tomllib = None
 
-SKIP_DIRS = {"fixtures", "testdata", "__snapshots__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "vendor", ".scratch", "site-packages"}
+SKIP_DIRS = {".bob", ".claude", ".agents", ".scratch", "plans", "fixtures", "testdata", "__snapshots__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "vendor", ".scratch", "site-packages"}
 MAX_FILE_BYTES = 300_000
 TEXT_SUFFIXES = {".py", ".md", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", ".toml", ".yaml", ".yml", ".sh", ".sql", ".java", ".go", ".rs", ".kt", ".tf", ".rb", ".cs", ".scala", ".gradle"}
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "uv.lock", "poetry.lock", "Cargo.lock", "go.sum"}

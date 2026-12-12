@@ -83,3 +83,10 @@ def test_toml_fallback_agrees_with_tomllib():
 
 def test_scan_requires_a_directory(tmp_path):
     assert run("reverse-engineer-adr", "scan.py", "--root", str(tmp_path / "nope")).rc == 2
+
+
+def test_scan_skips_agent_plan_folders(make_repo):
+    """F18: notes written by agents are not evidence about the code."""
+    repo = make_repo({**FILES, ".bob/plans/p.md": "We chose X instead of Y deliberately.\n", ".claude/notes.md": "instead of that\n"})
+    where = [c["where"] for c in scan(repo)["rationale_comments"]]
+    assert where and not any(w.startswith((".bob", ".claude")) for w in where)

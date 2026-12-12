@@ -16,6 +16,8 @@ Route every rule to the cheapest reliable enforcer. A rule that code can **decid
 
 For each rule in a document, ask _can a script decide this?_ If so, write the script, call it from a step, and cut the rule down to the call plus how to act on its output. A script also supplies the **completion criterion**: exit code 0 is a binary, checkable done.
 
+Script calls in a document are single commands with a `<skill-dir>` path (no `cd`, no chained shell), so they run under tight permissions and do not move the working directory.
+
 Run `python3 lint_skill.py SKILL_DIR` after every edit (`--all SKILLS_ROOT` adds the total always-loaded description cost). Fix every ERROR; judge each WARN against the rules below. It already enforces the mechanical rules here: frontmatter shape, description budgets, link and path existence, orphaned files, sprawl, duplication, and negation hits.
 
 ## Context pointers

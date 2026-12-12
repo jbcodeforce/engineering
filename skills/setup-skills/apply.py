@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -39,6 +40,19 @@ TRACKER_SUMMARY = {
 }
 BLOCK_HEADING = re.compile(r"^##\s+Agent skills\s*$", re.MULTILINE)
 NEXT_H2 = re.compile(r"^##\s+", re.MULTILINE)
+
+
+def existing_labels(root: Path, tracker: str) -> set[str] | None:
+    """Lowercased label names on the tracker, or None when they cannot be listed."""
+    cmd = (["gh", "label", "list", "--limit", "500", "--json", "name"] if tracker == "github"
+           else ["glab", "api", "projects/:id/labels?per_page=100"])
+    try:
+        out = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=30)
+        if out.returncode != 0:
+            return None
+        return {item["name"].lower() for item in json.loads(out.stdout)}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
 
 
 def tracker_key(answer: str) -> str:
@@ -81,7 +95,8 @@ def agent_block(tracker: str, labels: dict[str, str] | None, layout: str) -> str
             else "Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`)."
         )
         parts += ["### Triage labels", "", f"{summary} See `docs/agents/triage-labels.md`.", ""]
-    parts += ["### Domain docs", "", f"{layout}. See `docs/agents/domain.md`.", ""]
+    domain_line = "Multi-context: see `DOMAIN_MAP.md` and `docs/agents/domain.md`." if layout == "multi-context" else "Single-context. See `docs/agents/domain.md`."
+    parts += ["### Domain docs", "", domain_line, ""]
     return "\n".join(parts)
 
 
@@ -181,17 +196,35 @@ def main() -> int:
     if not args.dry_run:
         target.write_text(splice_block(existing, block))
 
-    if args.create_labels and labels and tracker in ("github", "gitlab"):
+    if labels and tracker in ("github", "gitlab"):
         cli = "gh" if tracker == "github" else "glab"
-        for label in labels.values():
-            log.append(f"{cli} label create {label}")
-            if not args.dry_run:
-                subprocess.run([cli, "label", "create", label], cwd=root, capture_output=True)
+        wanted = list(dict.fromkeys(labels.values()))
+        existing = existing_labels(root, tracker)
+        if existing is None:
+            missing = wanted
+            log.append(f"labels: could not list them with {cli} (not installed, not authenticated or no remote); cannot tell which exist")
+        else:
+            missing = [label for label in wanted if label.lower() not in existing]
+            log.append(f"labels: {len(wanted) - len(missing)} of {len(wanted)} already exist on the tracker" + (f"; missing: {', '.join(missing)}" if missing else ""))
+        if args.create_labels:
+            for label in missing:
+                log.append(f"{cli} label create {label}")
+                if not args.dry_run:
+                    subprocess.run([cli, "label", "create", label], cwd=root, capture_output=True)
+            if not missing:
+                log.append("labels: nothing to create")
+        elif missing and existing is not None:
+            log.append("labels: re-run with --create-labels to create the missing ones")
 
     warning = rec["agent_skills_block"].get("warning")
     if warning and not args.agent_file:
         log.append(f"WARNING: {warning}")
     print(("DRY RUN: " if args.dry_run else "") + f"tracker={tracker} labels={'on' if triage_on else 'off'} layout={layout}")
+    if layout == "multi":
+        print(f"contexts: {', '.join(f['bounded_contexts']) or 'none detected'}")
+    af = f["agent_files"]
+    claude = "absent" if not af["CLAUDE.md"]["exists"] else ("references AGENTS.md" if af["CLAUDE.md"]["references_agents_md"] else "does not reference AGENTS.md")
+    print(f"agent file: {agent_file}; CLAUDE.md: {claude}")
     print("\n".join(f"- {line}" for line in log))
     if args.dry_run:
         print(f"\n--- {agent_file} block ---\n{block}")

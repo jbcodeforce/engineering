@@ -6,6 +6,15 @@ import json
 
 from conftest import git, run
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def offline_gh(fake_gh):
+    """No test talks to GitHub: `gh` is a stub that fails every call unless a test installs its own responses."""
+    fake_gh({})
+
+
 GLOSS = "# C\n\nD.\n\n## Language\n\n**T**:\nA term.\n"
 
 
@@ -55,7 +64,7 @@ def test_existing_docs_are_skipped_without_force(make_repo):
 def test_multi_context_layout_when_several_glossaries_exist(make_repo):
     repo = github_repo(make_repo, {"DOMAIN_MAP.md": "- [A](./a/GLOSSARY.md): a\n- [B](./b/GLOSSARY.md): b\n", "a/GLOSSARY.md": GLOSS, "b/GLOSSARY.md": GLOSS})
     run("setup-skills", "apply.py", cwd=repo)
-    assert "multi-context" in (repo / "AGENTS.md").read_text()
+    assert "Multi-context: see `DOMAIN_MAP.md` and `docs/agents/domain.md`." in (repo / "AGENTS.md").read_text()
 
 
 def test_no_agent_file_asks_the_user(make_repo):
@@ -84,3 +93,56 @@ def test_explore_sees_the_triage_skill_installed(make_repo):
     assert info["triage_skill"]["installed"] is True
     assert info["triage_skill"]["location"].endswith("skills/triage")
     assert "`triage` skill installed: yes" in run("setup-skills", "explore.py", "--root", str(repo)).out
+
+
+def test_single_context_block_is_a_sentence(make_repo):
+    """F4: the block read "single-context. See ..." in lowercase."""
+    repo = github_repo(make_repo)
+    run("setup-skills", "apply.py", cwd=repo)
+    assert "Single-context. See `docs/agents/domain.md`." in (repo / "AGENTS.md").read_text()
+
+
+def test_dry_run_names_the_contexts_and_the_claude_md_status(make_repo):
+    """F5: the dry run shows what it detected, so the layout can be verified without reading the repo."""
+    repo = github_repo(make_repo, {"DOMAIN_MAP.md": "- [A](./a/GLOSSARY.md): a\n- [B](./b/GLOSSARY.md): b\n", "a/GLOSSARY.md": GLOSS, "b/GLOSSARY.md": GLOSS})
+    out = run("setup-skills", "apply.py", "--dry-run", cwd=repo).out
+    assert "contexts: a, b" in out and "CLAUDE.md: absent" in out
+    (repo / "CLAUDE.md").write_text("# Claude\n")
+    assert "CLAUDE.md: does not reference AGENTS.md" in run("setup-skills", "apply.py", "--dry-run", cwd=repo).out
+    (repo / "CLAUDE.md").write_text("@AGENTS.md\n")
+    assert "CLAUDE.md: references AGENTS.md" in run("setup-skills", "apply.py", "--dry-run", cwd=repo).out
+
+
+def test_domain_template_does_not_assume_src_contexts(make_repo):
+    """F3: contexts live wherever DOMAIN_MAP.md links them."""
+    repo = github_repo(make_repo)
+    run("setup-skills", "apply.py", cwd=repo)
+    template = (repo / "docs/agents/domain.md").read_text()
+    assert "src/<context>" not in template and "<context-dir>/" in template
+
+
+ALL_LABELS = '[{"name":"needs-triage"},{"name":"needs-info"},{"name":"ready-for-agent"},{"name":"ready-for-human"},{"name":"wontfix"}]'
+
+
+def test_existing_github_labels_are_not_proposed_for_creation(make_repo, fake_gh):
+    fake_gh({"label list": ALL_LABELS})
+    repo = github_repo(make_repo)
+    out = run("setup-skills", "apply.py", "--dry-run", "--create-labels", cwd=repo).out
+    assert "labels: 5 of 5 already exist" in out and "labels: nothing to create" in out
+    assert "label create" not in out
+
+
+def test_only_missing_labels_are_created(make_repo, fake_gh):
+    log = fake_gh({"label list": '[{"name":"Needs-Triage"},{"name":"wontfix"}]'})
+    repo = github_repo(make_repo)
+    dry = run("setup-skills", "apply.py", "--dry-run", cwd=repo).out
+    assert "2 of 5 already exist" in dry and "missing: needs-info, ready-for-agent, ready-for-human" in dry and "re-run with --create-labels" in dry
+    run("setup-skills", "apply.py", "--create-labels", cwd=repo)
+    created = [ln for ln in log.read_text().splitlines() if ln.startswith("label create")]
+    assert created == ["label create needs-info", "label create ready-for-agent", "label create ready-for-human"]
+
+
+def test_unlistable_labels_are_reported_not_assumed(make_repo, fake_gh):
+    fake_gh({})  # the stub fails every unexpected call, like an unauthenticated gh
+    out = run("setup-skills", "apply.py", "--dry-run", cwd=github_repo(make_repo)).out
+    assert "could not list them with gh" in out

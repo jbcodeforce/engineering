@@ -45,7 +45,9 @@ Run `python3 <skill-dir>/survey.py [--root PATH]` (Python sources; needs no inst
 - A function with many parameters is listed under its module as a wide function.
 - **Clusters** of shallow modules that import each other, and **public names defined in several modules**, which show overlap to merge.
 
-The flags are triage: confirm each candidate with the deletion test by reading the code, and report it as modules, problem, dependency category and proposed interface. For Java, apply the same questions by hand.
+The flags are triage. Confirm each candidate with the deletion test by reading the code, then report the top three at most, each as modules, problem, dependency category, and proposed interface, and ask which to explore.
+
+For Java, ask the survey's questions by hand: how many public methods and parameters against how much logic behind them; which methods only delegate to one other call; which have eight or more parameters; which public names several classes define; who calls the module; and which I/O it touches (JDBC, HTTP clients, Kafka, files), which gives its dependency category.
 
 ## Going deeper
 

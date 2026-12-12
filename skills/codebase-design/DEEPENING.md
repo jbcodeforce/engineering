@@ -1,6 +1,13 @@
 # Deepening
 
-How to deepen a cluster of shallow modules, given its dependencies. Uses the vocabulary in [SKILL.md](SKILL.md). `survey.py` reports the I/O per module as the first hint of the category.
+How to deepen a cluster of shallow modules, given its dependencies. Uses the vocabulary in [SKILL.md](SKILL.md). `survey.py` reports the I/O per module as the first hint of the category:
+
+| I/O hint | Likely category |
+| --- | --- |
+| none | in-process |
+| `file`, `process-or-fs`, `database` with a local stand-in | local-substitutable |
+| `network`, `database` served by another team | remote but owned, or true external (is the service yours?) |
+| `clock-or-random`, `environment` | inject as a parameter; the module stays in-process |
 
 ## Dependency categories
 

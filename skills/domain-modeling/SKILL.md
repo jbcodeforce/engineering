@@ -15,7 +15,7 @@ Actively build and sharpen the project's domain model as you design: challenging
 | `show [TERM ...]` | the current model: per context, description, terms with definitions and `_Avoid_` synonyms, and ADR titles |
 | `usage [TERM ...]` | where each term and its `_Avoid_` synonyms appear in the repo |
 | `lint` | glossary and ADR structure; fix every ERROR |
-| `adr new TITLE [--context DIR]` | next-numbered ADR file, folder created on demand |
+| `adr new TITLE [--context DIR]` | next-numbered ADR file, folder created on demand; `--context` is the context directory `contexts` prints, and repo-wide decisions omit it |
 
 Create `GLOSSARY.md` when the first term resolves. When several contexts exist, infer the one the topic belongs to; ask if unclear.
 

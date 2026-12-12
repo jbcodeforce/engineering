@@ -126,3 +126,46 @@ def test_forms_regex_handles_plurals():
     assert domain.is_known("Line items", {"line item"})
     assert domain.is_known("Queries", {"query"})
     assert not domain.is_known("Parcels", {"line item"})
+
+
+def test_lint_says_ok_when_clean_and_counts_findings_otherwise(make_repo):
+    """F11: a clean run is distinguishable from a silent failure."""
+    assert "ok: 1 glossary file(s)" in run("domain-modeling", "domain.py", "lint", cwd=make_repo({"GLOSSARY.md": GLOSSARY})).out
+    bad = run("domain-modeling", "domain.py", "lint", cwd=make_repo({"GLOSSARY.md": "# Ordering\n\nText.\n"}, name="bad"))
+    assert bad.rc == 1 and "1 error(s)" in bad.out
+
+
+def test_contexts_prints_the_adr_context_value(make_repo):
+    """F16: the value to pass to `adr new --context` is printed, so nobody guesses."""
+    repo = make_repo({"DOMAIN_MAP.md": "- [Svc](./tools/svc/GLOSSARY.md): s\n", "tools/svc/GLOSSARY.md": GLOSSARY})
+    out = run("domain-modeling", "domain.py", "contexts", cwd=repo).out
+    assert "(adr new --context tools/svc)" in out and "(adr new, no --context)" in out
+    made = run("domain-modeling", "domain.py", "adr", "new", "Owned here", "--context", "tools/svc", cwd=repo).out.strip()
+    assert made == "tools/svc/docs/adr/0001-owned-here.md"
+
+
+def test_usage_ignores_generated_fixture_and_agent_note_files(make_repo):
+    """F10: hits in fixtures, generated files and agent plan folders are noise."""
+    repo = make_repo({"GLOSSARY.md": GLOSSARY, "src/real.md": "A purchase.\n", "tests/fixtures/x.md": "purchase\n", ".bob/plans/p.md": "purchase\n", "manifest.json": "purchase\n"})
+    hits = json.loads(run("domain-modeling", "domain.py", "usage", "Order", "--json", cwd=repo).out)["terms"][0]["avoid_hits"]
+    assert [h["where"] for h in hits] == ["src/real.md:1"]
+
+
+def test_usage_caps_listed_hits_but_counts_all(make_repo):
+    repo = make_repo({"GLOSSARY.md": GLOSSARY, "notes.md": "".join(f"purchase {i}\n" for i in range(30))})
+    entry = json.loads(run("domain-modeling", "domain.py", "usage", "Order", "--json", "--max-hits", "5", cwd=repo).out)["terms"][0]
+    assert len(entry["avoid_hits"]) == 5 and entry["avoid_hits_total"] == 30
+    assert "25 more" in run("domain-modeling", "domain.py", "usage", "Order", "--max-hits", "5", cwd=repo).out
+
+
+def test_usage_exclude_glob(make_repo):
+    repo = make_repo({"GLOSSARY.md": GLOSSARY, "a/notes.md": "purchase\n", "b/notes.md": "purchase\n"})
+    entry = json.loads(run("domain-modeling", "domain.py", "usage", "Order", "--json", "--exclude", "a/*", cwd=repo).out)["terms"][0]
+    assert [h["where"] for h in entry["avoid_hits"]] == ["b/notes.md:1"]
+
+
+def test_file_line_citations_do_not_count_as_sentences(make_repo):
+    """F17: an ADR with `file:line` citations stays within the 1-3 sentence limit."""
+    adr = "# Choice\n\nStatements are generated (`tools/flink/deploy.py:1-15`), so an ORM adds nothing. Raw SQL stays simple (`tools/flink/state.py:40`). Revisit if that changes.\n"
+    repo = make_repo({"GLOSSARY.md": GLOSSARY, "docs/adr/0001-choice.md": adr})
+    assert "exceeds" not in run("domain-modeling", "domain.py", "lint", cwd=repo).out

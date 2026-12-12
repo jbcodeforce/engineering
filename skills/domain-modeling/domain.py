@@ -40,7 +40,9 @@ CODEISH = re.compile(r"`|\b[\w./-]+\.(?:py|tsx?|jsx?|json|toml|ya?ml|sh)\b|(?<![
 GLOSSARY_SECTIONS = {"Language", "Relationships", "Flagged ambiguities"}
 ADR_SECTIONS = {"Considered Options", "Consequences"}
 MAP_NAME = "DOMAIN_MAP.md"
-SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".scratch"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".scratch", "target", "build", "dist", "site", "fixtures", "testdata", "__snapshots__", ".bob", ".claude", ".agents", ".pytest_cache"}
+GENERATED = {"manifest.json", "package-lock.json", "uv.lock", "poetry.lock", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock"}
+DEFAULT_MAX_HITS = 15
 TEXT_SUFFIXES = {".py", ".md", ".ts", ".tsx", ".js", ".jsx", ".json", ".toml", ".yaml", ".yml", ".sh", ".sql", ".java", ".go", ".rs", ".kt"}
 
 
@@ -194,16 +196,24 @@ def adr_dirs(info: dict) -> list[Path]:
     return out
 
 
-def repo_files(root: Path, exclude: set[Path]) -> list[Path]:
+def repo_files(root: Path, exclude: set[Path], globs: list[str] | None = None) -> list[Path]:
+    """Text files worth searching: tracked or untracked, minus generated files, fixtures, agent notes and `--exclude` globs."""
     try:
         out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True, text=True, check=True)
         files = [root / f for f in out.stdout.splitlines()]
     except (OSError, subprocess.CalledProcessError):
-        files = [p for p in root.rglob("*") if p.is_file() and not SKIP_DIRS & set(p.parts)]
-    return [p for p in files if p.suffix in TEXT_SUFFIXES and p.is_file() and p.resolve() not in exclude]
+        files = [p for p in root.rglob("*") if p.is_file()]
+    keep = []
+    for p in files:
+        rel = p.relative_to(root)
+        if SKIP_DIRS & set(rel.parts[:-1]) or p.name in GENERATED or ".min." in p.name or any(rel.match(g) for g in globs or []):
+            continue
+        if p.suffix in TEXT_SUFFIXES and p.is_file() and p.resolve() not in exclude:
+            keep.append(p)
+    return keep
 
 
-def usage(info: dict, only: list[str]) -> dict:
+def usage(info: dict, only: list[str], globs: list[str] | None = None, max_hits: int = DEFAULT_MAX_HITS) -> dict:
     root = Path(info["root"])
     wanted = {w.lower() for w in only}
     entries = []
@@ -215,11 +225,11 @@ def usage(info: dict, only: list[str]) -> dict:
             if wanted and t["term"].lower() not in wanted:
                 continue
             entries.append({"context": c["name"], "term": t["term"], "avoid": t["avoid"]})
-    files = repo_files(root, exclude)
+    files = repo_files(root, exclude, globs)
     for e in entries:
         canon = re.compile(rf"\b{forms(e['term'])}\b", re.IGNORECASE)
         avoid = [re.compile(rf"\b{forms(a)}\b", re.IGNORECASE) for a in e["avoid"]]
-        e["canonical_files"], e["avoid_hits"] = 0, []
+        e["canonical_files"], e["avoid_hits"], e["avoid_hits_total"] = 0, [], 0
         for f in files:
             try:
                 lines = f.read_text(encoding="utf-8").splitlines()
@@ -229,7 +239,9 @@ def usage(info: dict, only: list[str]) -> dict:
                 e["canonical_files"] += 1
             for n, line in enumerate(lines, start=1):
                 for a, rx in zip(e["avoid"], avoid):
-                    if rx.search(line) and len(e["avoid_hits"]) < 20:
+                    if rx.search(line):
+                        e["avoid_hits_total"] += 1
+                    if rx.search(line) and len(e["avoid_hits"]) < max_hits:
                         e["avoid_hits"].append({"synonym": a, "where": f"{f.relative_to(root)}:{n}", "text": line.strip()[:100]})
     return {"terms": entries}
 
@@ -275,6 +287,9 @@ def main() -> int:
         p.add_argument("--json", action="store_true")
         if name in ("usage", "show"):
             p.add_argument("terms", nargs="*")
+        if name == "usage":
+            p.add_argument("--exclude", action="append", default=[], metavar="GLOB", help="skip files matching this glob (repeatable)")
+            p.add_argument("--max-hits", type=int, default=DEFAULT_MAX_HITS, help=f"_Avoid_ hits listed per term (default {DEFAULT_MAX_HITS}); the total is always counted")
     adr = sub.add_parser("adr").add_subparsers(dest="adr_cmd", required=True).add_parser("new")
     adr.add_argument("title")
     adr.add_argument("--context", help="context directory (default: repo root)")
@@ -291,8 +306,9 @@ def main() -> int:
         else:
             print(f"mode: {info['mode']}")
             for c in info["contexts"]:
-                print(f"{c['name']}: {Path(c['glossary']).relative_to(info['root'])}  adr: {Path(c['adr_dir']).relative_to(info['root'])}")
-            print(f"system adr: {Path(info['system_adr_dir']).relative_to(info['root'])}")
+                ctx = Path(c["glossary"]).parent.relative_to(info["root"])
+                print(f"{c['name']}: {Path(c['glossary']).relative_to(info['root'])}  adr: {Path(c['adr_dir']).relative_to(info['root'])}  (adr new --context {ctx})")
+            print(f"system adr: {Path(info['system_adr_dir']).relative_to(info['root'])}  (adr new, no --context)")
             for p in info["problems"]:
                 print(f"ERROR {p}")
         return 1 if info["problems"] else 0
@@ -312,6 +328,9 @@ def main() -> int:
         else:
             for r in results:
                 print(f"{r['level']:5} {r['file']}:{r['line']} {r['message']}")
+            errors = sum(r["level"] == "ERROR" for r in results)
+            checked = f"{len(info['contexts'])} glossary file(s), {len(adr_dirs(info))} ADR folder(s)"
+            print(f"ok: {checked} checked" if not results else f"{errors} error(s), {len(results) - errors} warning(s) in {checked}")
         return 1 if any(r["level"] == "ERROR" for r in results) else 0
 
     if args.cmd == "show":
@@ -337,14 +356,16 @@ def main() -> int:
         return 0
 
     if args.cmd == "usage":
-        result = usage(info, args.terms)
+        result = usage(info, args.terms, args.exclude, args.max_hits)
         if args.json:
             print(json.dumps(result, indent=2))
         else:
             for e in result["terms"]:
-                print(f"{e['term']} [{e['context']}]: in {e['canonical_files']} files; {len(e['avoid_hits'])} _Avoid_ hits")
+                print(f"{e['term']} [{e['context']}]: in {e['canonical_files']} files; {e['avoid_hits_total']} _Avoid_ hits")
                 for h in e["avoid_hits"]:
                     print(f"  avoid '{h['synonym']}' {h['where']}: {h['text']}")
+                if e["avoid_hits_total"] > len(e["avoid_hits"]):
+                    print(f"  ... {e['avoid_hits_total'] - len(e['avoid_hits'])} more (--max-hits, or --exclude GLOB to drop noisy paths)")
         return 0
 
     path = new_adr(info, args.title, args.context)

@@ -92,4 +92,23 @@ New finding while writing the tests:
 
 - **F25** (major, `to-spec/preflight.py`, fixed: `preflight` now reads the contexts listed in `DOMAIN_MAP.md` and their `docs/adr`; regression test `test_to_spec.py::test_preflight_reads_glossaries_and_adrs_of_every_context_in_the_map`): `preflight` reads only `GLOSSARY.md` and `src/*/GLOSSARY.md`, and ADRs only under `docs/adr` and `src/*/docs/adr`. In a multi-context repository whose map lists other paths (`tools/*/GLOSSARY.md`, as in flink-tools-for-agents), the spec step sees no glossary terms and no ADRs. 
 
-Still open from the log: F3, F4, F5, F10, F11, F15 to F18, F22 to F24; the harness items F6, F12, F24 need no skill change. One note on F2: since `skills/triage` was added, the old check would pass in this repository. `setup-skills` still detects the triage skill and reports it (`test_explore_sees_the_triage_skill_installed`), but only as information: the labels are written either way.
+## Second round of fixes
+
+The remaining findings were fixed, each with a regression test in `tests/skills/`.
+
+| Finding | Fix | Regression test |
+|---|---|---|
+| F3 | `setup-skills/domain.md` no longer assumes `src/<context>/`: contexts sit wherever `DOMAIN_MAP.md` links them. (The two skills it names, `/grill-with-docs` and `/improve-codebase-architecture`, exist now.) | `test_setup_skills.py::test_domain_template_does_not_assume_src_contexts` |
+| F4 | The `## Agent skills` block reads "Multi-context: see `DOMAIN_MAP.md` and `docs/agents/domain.md`." or "Single-context. See ...". | `test_single_context_block_is_a_sentence`, `test_multi_context_layout_...` |
+| F5 | The dry run prints the detected contexts (multi layout) and the `CLAUDE.md` status; `SKILL.md` says `--layout` is only an override. | `test_dry_run_names_the_contexts_and_the_claude_md_status` |
+| F10 | `usage` skips generated files, fixtures, build output and agent plan folders (the git file list was not filtered before), caps listed hits (`--max-hits`, total always counted) and takes `--exclude GLOB`. | `test_usage_ignores_generated_fixture_and_agent_note_files`, `test_usage_caps_...`, `test_usage_exclude_glob` |
+| F11 | `lint` prints `ok: N glossary file(s), M ADR folder(s) checked`, or an error and warning count. | `test_lint_says_ok_when_clean_and_counts_findings_otherwise` |
+| F15 | `reverse-engineer-adr` says to call the Skill tool with `domain-modeling`, read its `ADR-FORMAT.md` and run `domain.py` from its folder. | prose |
+| F16 | `contexts` prints the exact `adr new --context` value per context; both skills state the rule (owning context, or root for repo-wide decisions). | `test_contexts_prints_the_adr_context_value` |
+| F17 | Hand-scan fallback in the skill; citations do not count toward the sentence limit (they never did, now documented and tested). | `test_file_line_citations_do_not_count_as_sentences` |
+| F18 | `scan.py` skips `.bob`, `.claude`, `.agents`, `.scratch` and `plans`. | `test_scan_skips_agent_plan_folders` |
+| F22 | `DEEPENING.md` maps the survey's I/O hints to the four dependency categories; `codebase-design/SKILL.md` says to report the top three at most, with modules, problem, category and proposed interface. | prose |
+| F23 | The Java instruction lists the survey's questions as a checklist. | prose |
+| F24 | `writing-for-agents` says script calls are single commands with a `<skill-dir>` path (no `cd`, no chained shell). No skill example used `cd`. | prose |
+
+Nothing is open except the harness items F6 and F12, which are limits of the headless setup and need no skill change. Track B has not been run with live sessions.
