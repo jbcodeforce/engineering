@@ -36,3 +36,17 @@ def test_planning_mode_without_a_plan_stops_and_commits_nothing(repo, env, llm):
 
     assert report.stop_reason == "no_plan"
     assert git(report.worktree, "rev-parse", "HEAD") == git(repo, "rev-parse", "main")
+
+
+def test_interrupting_planning_leaves_a_clean_worktree_and_reports_it(repo, env, llm, monkeypatch):
+    llm.script(save_file("IMPLEMENTATION_PLAN.md", PLAN))
+
+    def interrupted(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("ralph_loop_agno.loop.gitops.changed_paths", interrupted)
+    report = run_loop(env=env, mode="planning", branch="plan")
+
+    assert report.stop_reason == "interrupted"
+    assert git(report.worktree, "status", "--porcelain") == ""
+    assert git(report.worktree, "rev-parse", "HEAD") == git(repo, "rev-parse", "main")

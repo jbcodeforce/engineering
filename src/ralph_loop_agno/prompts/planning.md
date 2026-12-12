@@ -7,3 +7,4 @@ You are planning work in a git repository. Do not change any source code.
    - [ ] T1: Short imperative title (failures: 0)
 
 Each task must be small enough to implement and test in one sitting. Write only `IMPLEMENTATION_PLAN.md`.
+Use relative paths only: the shell tool refuses `..`, `~`, `$` expansion, git and absolute paths outside the project. It is a guard, not a sandbox: never try to reach files outside the project.

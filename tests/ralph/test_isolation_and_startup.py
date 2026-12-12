@@ -92,3 +92,11 @@ def test_building_mode_refuses_to_run_without_a_test_command(repo, env):
 
     with pytest.raises(RalphError, match="test command"):
         run_loop(env=env, mode="building", branch="x")
+
+
+def test_a_reused_worktree_path_on_another_branch_is_refused(repo, env, llm):
+    stray = repo.parent / "target.ralph" / "b"
+    git(repo, "worktree", "add", "-b", "other", str(stray), "main")
+
+    with pytest.raises(RalphError, match="expected ralph/b"):
+        run_loop(env=env, mode="planning", branch="b")

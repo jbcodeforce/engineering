@@ -35,6 +35,12 @@ def open_worktree(repo: Path, name: str) -> tuple[str, Path]:
     branch = f"ralph/{name}"
     path = repo.parent / f"{repo.name}.ralph" / name
     if path.exists():
+        current = git(path, "branch", "--show-current", check=False)
+        if current != branch:
+            raise GitError(
+                f"Worktree {path} is on branch {current or '(detached HEAD)'}, expected {branch}: "
+                "remove it with `git worktree remove` or pick another --branch"
+            )
         return branch, path
     path.parent.mkdir(parents=True, exist_ok=True)
     exists = git(repo, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}", check=False)
@@ -46,8 +52,17 @@ def open_worktree(repo: Path, name: str) -> tuple[str, Path]:
 
 
 def reset_clean(worktree: Path) -> None:
+    """Back to the last commit, leaving no stray file (ignored ones included).
+
+    Safe because the worktree is the loop's own; `clean` never touches the git dir.
+    """
     git(worktree, "reset", "--hard", "HEAD")
-    git(worktree, "clean", "-fdq")
+    git(worktree, "clean", "-fdxq")
+
+
+def git_dir(worktree: Path) -> Path:
+    """The worktree's private git directory: state kept there is untracked and never in the tree."""
+    return Path(git(worktree, "rev-parse", "--absolute-git-dir"))
 
 
 def changed_paths(worktree: Path) -> list[str]:

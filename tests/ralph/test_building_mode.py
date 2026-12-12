@@ -54,15 +54,63 @@ def test_repeatedly_failing_task_becomes_blocked_and_the_loop_moves_on(repo, env
     assert "- [!] T1: Hard one (failures: 2)" in plan
 
 
-def test_the_model_saying_done_does_not_end_the_loop(repo, env, llm):
+def test_a_task_already_satisfied_is_done_when_tests_pass_with_only_the_plan_committed(repo, env, llm):
     commit_plan(repo, plan_text("Add greeting"))
-    # No scripted run: the stub just answers "DONE" and changes nothing.
+    # No scripted run: the stub answers "DONE" and changes no file, and the tests pass.
+
+    report = run_loop(env=env, mode="building", branch="b")
+
+    assert report.stop_reason == "complete"
+    assert report.done == ["T1: Add greeting"]
+    assert commits_since_main(report) == ["chore: Add greeting already satisfied (T1)"]
+    assert git(report.worktree, "diff", "--name-only", "HEAD~1", "HEAD") == "IMPLEMENTATION_PLAN.md"
+
+
+def test_the_model_saying_done_does_not_end_the_loop_while_tests_fail(repo, env, llm):
+    commit_plan(repo, plan_text("Add greeting"), extra={"BROKEN": "x\n"})
 
     report = run_loop(env=env, mode="building", branch="b", max_iterations=1)
 
     assert report.stop_reason == "iteration_cap"
     assert report.done == []
     assert commits_since_main(report) == []
+
+
+def test_failure_counts_survive_a_rerun_without_dirtying_the_worktree(repo, env, llm):
+    commit_plan(repo, plan_text("Hard one"))
+    llm.script(save_file("BROKEN", "x\n"))
+    first = run_loop(env=env, mode="building", branch="b", max_iterations=1, max_failures=2)
+    assert first.blocked == []
+    assert git(first.worktree, "status", "--porcelain") == ""
+    assert commits_since_main(first) == []
+    llm.script(save_file("BROKEN", "x\n"))
+
+    second = run_loop(env=env, mode="building", branch="b", max_failures=2)
+
+    assert second.blocked == ["T1: Hard one"]
+    assert "(failures: 2)" in (second.worktree / "IMPLEMENTATION_PLAN.md").read_text()
+
+
+def test_a_failed_task_leaves_no_stray_file_even_an_ignored_one(repo, env, llm):
+    commit_plan(repo, plan_text("Add greeting"), extra={".gitignore": "*.log\n"})
+    llm.script(save_file("debug.log", "x\n"), save_file("BROKEN", "x\n"))
+
+    report = run_loop(env=env, mode="building", branch="b", max_iterations=1)
+
+    assert not (report.worktree / "debug.log").exists()
+
+
+def test_interrupting_a_build_leaves_a_clean_worktree_and_reports_it(repo, env, llm, monkeypatch):
+    commit_plan(repo, plan_text("Add greeting"))
+
+    def interrupted(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("ralph_loop_agno.loop.run_tests", interrupted)
+    report = run_loop(env=env, mode="building", branch="b")
+
+    assert report.stop_reason == "interrupted"
+    assert git(report.worktree, "status", "--porcelain") == ""
 
 
 def test_loop_ends_with_failing_tests_when_no_task_is_pending(repo, env, llm):

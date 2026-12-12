@@ -31,6 +31,9 @@ One line of the **Plan**: a unit of work small enough for one **Iteration**.
 **Building mode**:
 **Ralph loop** mode that repeats **Iterations** on the highest-priority pending **Task** until none is pending and the tests pass, or the iteration cap is reached.
 
+**Stop reason**:
+Why a **Ralph loop** run ended, in the report. `planned`: the **Plan** was written. `complete`: no **Task** pending and the tests pass. `tests_failing`: no **Task** pending but the tests fail. `iteration_cap`: the iteration limit was reached. `interrupted`: the owner stopped the run; the worktree was reset. `planning_changed_code`: the model changed code in **Planning mode**; everything was discarded. `no_plan`: **Planning mode** produced no usable **Plan**.
+
 **Worktree**:
 The separate git worktree, on its own `ralph/<name>` branch, where the **Ralph loop** works so the owner's branch and working tree are never touched.
 

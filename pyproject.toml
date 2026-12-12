@@ -37,7 +37,7 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src", "tests/ralph"]
+pythonpath = ["tests/ralph"]
 markers = [
     "paths: process-path tests that chain several skills' scripts (Track A, Track B)",
 ]

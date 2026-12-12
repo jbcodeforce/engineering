@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Optional
 
@@ -10,26 +9,20 @@ from agno.agent import Agent
 from agno.models.openai.like import OpenAILike
 from agno.skills import LocalSkills, Skills
 from agno.tools.file import FileTools
-from agno.tools.shell import ShellTools
 
 from ralph_loop_agno.config import Config
+from ralph_loop_agno.report import Mode
+from ralph_loop_agno.shell import make_shell_tool
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
+# The skills folder of this repository. It exists only when running from a source checkout
+# (editable install); otherwise pass `skills_dir` explicitly, or no skills are offered.
 DEFAULT_SKILLS_DIR = Path(__file__).resolve().parents[2] / "skills"
 
 
-def load_prompt(mode: str) -> str:
-    return (PROMPTS / f"{mode}.md").read_text()
-
-
-def skills_dir() -> Optional[Path]:
-    path = Path(os.environ.get("RALPH_SKILLS_DIR", DEFAULT_SKILLS_DIR))
-    return path if path.is_dir() else None
-
-
-def build_agent(config: Config, worktree: Path, mode: str) -> Agent:
+def build_agent(config: Config, worktree: Path, mode: Mode, skills_dir: Optional[Path] = None) -> Agent:
     """A fresh agent: no history, no database, no memories, tools scoped to the worktree."""
-    skills_path = skills_dir()
+    skills_path = Path(skills_dir) if skills_dir else DEFAULT_SKILLS_DIR
     return Agent(
         name="RalphCoder",
         model=OpenAILike(
@@ -38,9 +31,9 @@ def build_agent(config: Config, worktree: Path, mode: str) -> Agent:
             api_key=config.llm_api_key,
             temperature=config.llm_temperature,
         ),
-        tools=[FileTools(base_dir=worktree), ShellTools(base_dir=worktree)],
-        skills=Skills(loaders=[LocalSkills(str(skills_path), validate=False)]) if skills_path else None,
-        instructions=load_prompt(mode),
+        tools=[FileTools(base_dir=worktree), make_shell_tool(worktree)],
+        skills=Skills(loaders=[LocalSkills(str(skills_path), validate=False)]) if skills_path.is_dir() else None,
+        instructions=(PROMPTS / f"{Mode(mode).value}.md").read_text(),
         add_history_to_context=False,
         telemetry=False,
     )

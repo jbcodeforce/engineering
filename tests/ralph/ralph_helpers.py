@@ -7,13 +7,13 @@ stub OpenAI-compatible server that replies with scripted tool calls.
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
+
+from ralph_loop_agno import gitops
 
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "t",
@@ -23,11 +23,7 @@ GIT_ENV = {
 }
 
 
-def git(cwd: Path, *args: str) -> str:
-    out = subprocess.run(
-        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True, env={**os.environ, **GIT_ENV}
-    )
-    return out.stdout.strip()
+git = gitops.git  # one git helper for the loop and its tests; identity comes from `git_identity`
 
 
 def save_file(file_name: str, contents: str) -> tuple[str, dict]:
@@ -111,6 +107,12 @@ class StubLLM:
                 )
 
         return Handler
+
+
+@pytest.fixture(autouse=True)
+def git_identity(monkeypatch):
+    for key, value in GIT_ENV.items():
+        monkeypatch.setenv(key, value)
 
 
 @pytest.fixture

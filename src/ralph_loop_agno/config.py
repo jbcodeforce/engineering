@@ -11,7 +11,8 @@ from dotenv import load_dotenv
 
 from ralph_loop_agno.errors import RalphError
 
-REQUIRED = ("LLM_BASE_URL", "LLM_MODEL", "WORKSPACE_DIR")
+ENV_FILE_VARIABLE = "ML_ENV_FILE"  # which dotenv file to load (default: .env)
+REQUIRED_VARIABLES = ("LLM_BASE_URL", "LLM_MODEL", "WORKSPACE_DIR")
 
 
 class ConfigError(RalphError):
@@ -33,9 +34,9 @@ class Config:
 def load_config(env: Optional[Mapping[str, str]] = None) -> Config:
     """Build a Config. With `env=None`, load the dotenv file once, then read `os.environ`."""
     if env is None:
-        load_dotenv(os.getenv("ML_ENV_FILE", ".env"))
+        load_dotenv(os.getenv(ENV_FILE_VARIABLE, ".env"))
         env = os.environ
-    for name in REQUIRED:
+    for name in REQUIRED_VARIABLES:
         if not env.get(name):
             raise ConfigError(f"Missing required environment variable {name}")
     try:
