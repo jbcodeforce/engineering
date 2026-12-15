@@ -131,7 +131,7 @@ Open the target git repository in your agent and run the `setup-skills` skill:
 * `$setup-skills` or `/skills` in Bob
 * `/setup-skills` in Claude Code
 
-It inspects the repository, then writes an `## Agent skills` block to `CLAUDE.md` or `AGENTS.md`, and detail files under `docs/agents/`, covering the issue tracker, triage labels and domain docs. The other skills read those files. See [`GLOSSARY.md`](GLOSSARY.md) for the terms.
+It inspects the repository, then writes an `## Agent skills` block to `CLAUDE.md` or `AGENTS.md`, and detail files under `docs/agents/`, covering the issue tracker, triage labels and domain docs. The other skills read those files. See this repository [`GLOSSARY.md`](GLOSSARY.md) for the terms used.
 
 ### Recommended process
 
@@ -139,18 +139,7 @@ The process has two tracks that share the same first step. Use track A to unders
 
 The human decides at every gate. Each step writes its result to disk (glossary, ADRs, spec, tickets), so no step depends on the chat history of the previous one. Start a fresh session for each step.
 
-```mermaid
-flowchart LR
-    S[0. setup-skills] --> A1
-    subgraph A[A. Analyze an existing repository]
-        A1[1. domain-modeling] --> A2[2. reverse-engineer-adr] --> A3[3. codebase-design survey]
-    end
-    A3 --> B1
-    S --> B1
-    subgraph B[B. Develop new code]
-        B1[1. Brainstorm + domain-modeling] --> B2[2. to-spec] --> B3[3. to-tickets] --> B4[4. implement: tdd + code-review] --> B5[5. Human review and merge]
-    end
-```
+![](./docs/diagrams/process_flow.drawio.png)
 
 #### Step 0: configure the repository (once)
 
@@ -165,7 +154,7 @@ The aim is to turn what the code does into written artifacts: a glossary, ADRs a
 | Step | Skill | Prompt | Result |
 |---|---|---|---|
 | 1. Name the domain | `domain-modeling` | `using /domain-modeling, define the domains of this code base` | `GLOSSARY.md`, or one per context listed in `DOMAIN_MAP.md` |
-| 2. Recover the decisions | `reverse-engineer-adr` | `/reverse-engineer-adr on this repository` | ADRs in `docs/adr/NNNN-*.md` |
+| 2. Recover the decisions | `reverse-engineer-adr` | `Appply /reverse-engineer-adr on this repository` | ADRs in `docs/adr/NNNN-*.md` |
 | 3. Find design problems | `codebase-design` | `using /codebase-design, survey this repository and propose deepening candidates` | A ranked list of shallow modules and candidate seams |
 
 How each step works:
@@ -182,10 +171,10 @@ Use this track for a new feature in an analyzed repository, or for a new reposit
 
 | Step | Skill | Prompt | Result |
 |---|---|---|---|
-| 1. Brainstorm | `domain-modeling` | `I want to implement a ... let's brainstorm on what could be some requirements` | Agreed requirements, new terms in `GLOSSARY.md`, and ADRs for decisions made |
+| 1. Brainstorm | `domain-modeling` `grill-with-docs` | `I want to implement a ... let's brainstorm on what could be some requirements` | Agreed requirements, new terms in `GLOSSARY.md`, and ADRs for decisions made |
 | 2. Specify | `to-spec` | `using /to-spec create a spec for future implementation` | A spec published as an issue labeled `ready-for-agent` (or `needs-info` if questions remain) |
 | 3. Break down | `to-tickets` | `/to-tickets <spec issue number>` | Tracer-bullet tickets with blocking edges, validated and published `ready-for-agent` |
-| 4. Implement | `implement` | `/implement <spec issue number>` | One integration branch containing all tickets, built test-first and reviewed |
+| 4. Implement | `implement` | `/implement <spec issue number>` | One integration branch containing all tickets, built test-first `/tdd` and reviewed |
 | 5. Review and merge | `code-review` | `/code-review since main` | Standards and spec findings, then a merged PR |
 
 How each step works:
@@ -213,7 +202,7 @@ For a large project, repeat steps 1 to 5 per iteration. Do not start the next sp
     * Prompt: `/reverse-engineer-adr on this repository`
 
 * Brainstorm, then create a specification:
-    * Prompt: `I want to implement a ... let's brainstorm on what could be some requirements`
+    * Prompt: `I want to implement a ... let's brainstorm on what could be some requirements, use /grill-with-docs to get better scope`
     * Prompt: `using /to-spec create a spec for future implementation`
 
 * Define the domain of an application:
