@@ -29,6 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+ADR_DIR = Path(".agents") / "adr"  # the one place the ADR location is defined; change it here
 MAX_DEFINITION_SENTENCES = 2
 MAX_ADR_SENTENCES = 3
 ADR_NAME = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
@@ -68,7 +69,7 @@ def is_known(ref: str, names: set[str]) -> bool:
 
 
 def discover(root: Path) -> dict:
-    """Contexts as {name, glossary, adr_dir}; the system-wide ADR dir is root/docs/adr."""
+    """Contexts as {name, glossary, adr_dir}; the system-wide ADR dir is root/.agents/adr."""
     contexts: list[dict] = []
     problems: list[str] = []
     gmap = root / MAP_NAME
@@ -78,14 +79,14 @@ def discover(root: Path) -> dict:
             if not glossary.is_file():
                 problems.append(f"{gmap.name} links to missing {link}")
                 continue
-            contexts.append({"name": name, "glossary": str(glossary), "adr_dir": str(glossary.parent / "docs" / "adr")})
+            contexts.append({"name": name, "glossary": str(glossary), "adr_dir": str(glossary.parent / ADR_DIR)})
         mode = "multi"
     elif (root / "GLOSSARY.md").is_file():
-        contexts.append({"name": root.name, "glossary": str(root / "GLOSSARY.md"), "adr_dir": str(root / "docs" / "adr")})
+        contexts.append({"name": root.name, "glossary": str(root / "GLOSSARY.md"), "adr_dir": str(root / ADR_DIR)})
         mode = "single"
     else:
         mode = "none"
-    return {"mode": mode, "root": str(root), "system_adr_dir": str(root / "docs" / "adr"), "contexts": contexts, "problems": problems}
+    return {"mode": mode, "root": str(root), "system_adr_dir": str(root / ADR_DIR), "contexts": contexts, "problems": problems}
 
 
 def parse_glossary(path: Path) -> dict:
@@ -267,7 +268,7 @@ def show(info: dict, only: list[str]) -> dict:
 def new_adr(info: dict, title: str, context: str | None) -> Path:
     root = Path(info["root"])
     base = (root / context).resolve() if context else root
-    adr_dir = base / "docs" / "adr"
+    adr_dir = base / ADR_DIR
     adr_dir.mkdir(parents=True, exist_ok=True)
     numbers = [int(m.group(1)) for p in adr_dir.glob("*.md") if (m := ADR_NAME.match(p.name))]
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")

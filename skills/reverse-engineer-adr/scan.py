@@ -30,6 +30,8 @@ SKIP_DIRS = {".bob", ".claude", ".agents", ".scratch", "plans", "fixtures", "tes
 MAX_FILE_BYTES = 300_000
 TEXT_SUFFIXES = {".py", ".md", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".json", ".toml", ".yaml", ".yml", ".sh", ".sql", ".java", ".go", ".rs", ".kt", ".tf", ".rb", ".cs", ".scala", ".gradle"}
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "uv.lock", "poetry.lock", "Cargo.lock", "go.sum"}
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
+ADR_DIR = "adr"
 
 # Dependency keyword -> lock-in category. Substring match on the lowercased name.
 CATEGORIES: dict[str, tuple[str, ...]] = {
@@ -216,7 +218,7 @@ def rationale_comments(root: Path, files: list[Path], limit: int) -> list[dict]:
     hits: list[dict] = []
     for p in files:
         r = rel(root, p)
-        if p.suffix not in TEXT_SUFFIXES or p.name in LOCKFILES or r.startswith("docs/adr/"):
+        if p.suffix not in TEXT_SUFFIXES or p.name in LOCKFILES or r.startswith(f"{AGENTS_DIR}/{ADR_DIR}/"):
             continue
         try:
             if p.stat().st_size > MAX_FILE_BYTES:
@@ -235,7 +237,7 @@ def rationale_comments(root: Path, files: list[Path], limit: int) -> list[dict]:
 
 def existing_adrs(root: Path) -> list[dict]:
     out = []
-    for d in sorted(root.glob("**/docs/adr")):
+    for d in sorted(root.glob(f"**/{AGENTS_DIR}/{ADR_DIR}")):
         if SKIP_DIRS & set(d.relative_to(root).parts):
             continue
         for p in sorted(d.glob("*.md")):

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Surface architectural friction and propose **deepening opportunities**: refactors that turn shallow modules into deep ones, for testability and AI-navigability. `report.py` sits next to this file (standard library only): `python3 <skill-dir>/report.py`.
 
-Call the Skill tool with `codebase-design` first and use its terms exactly (module, interface, depth, seam, adapter, leverage, locality) with its principles (deletion test, the interface is the test surface, two adapters make a real seam). `GLOSSARY.md` names the seams, and ADRs in `docs/adr/` record decisions to leave alone.
+Call the Skill tool with `codebase-design` first and use its terms exactly (module, interface, depth, seam, adapter, leverage, locality) with its principles (deletion test, the interface is the test surface, two adapters make a real seam). `GLOSSARY.md` names the seams, and ADRs in `.agents/adr/` record decisions to leave alone.
 
 ## Process
 

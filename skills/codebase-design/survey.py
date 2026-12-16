@@ -25,7 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".tox", "site-packages", "tests", "test", "docs", "migrations"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", ".tox", "site-packages", "tests", "test", "docs", ".agents", "migrations"}
 IO_MODULES = {
     "network": {"requests", "httpx", "aiohttp", "urllib", "urllib3", "socket", "grpc", "boto3", "botocore", "confluent_kafka", "kafka", "pika", "redis", "smtplib"},
     "database": {"sqlalchemy", "psycopg", "psycopg2", "asyncpg", "sqlite3", "pymongo", "duckdb", "mysql"},

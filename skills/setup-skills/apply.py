@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write step of the setup-skills skill.
 
-Applies the setup to a repo: docs/agents/*.md from the seed templates, the
+Applies the setup to a repo: .agents/*.md from the seed templates, the
 `## Agent skills` block in CLAUDE.md / AGENTS.md, optional legacy renames and
 tracker labels. Every answer defaults to what explore.py recommends, so a bare
 run applies the recommended setup. Standard library only.
@@ -25,6 +25,10 @@ from pathlib import Path
 from explore import explore, run_git
 
 SKILL_DIR = Path(__file__).resolve().parent
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
+TRACKER_DOC = "issue-tracker.md"
+LABELS_DOC = "triage-labels.md"
+DOMAIN_DOC = "domain.md"
 ROLES = ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix"]
 TRACKERS = {
     "github": ("GitHub", "issue-tracker-github.md"),
@@ -84,7 +88,7 @@ def agent_block(tracker: str, labels: dict[str, str] | None, layout: str) -> str
         "",
         "### Issue tracker",
         "",
-        f"{TRACKER_SUMMARY[tracker]} See `docs/agents/issue-tracker.md`.",
+        f"{TRACKER_SUMMARY[tracker]} See `{AGENTS_DIR}/{TRACKER_DOC}`.",
         "",
     ]
     if labels is not None:
@@ -94,8 +98,8 @@ def agent_block(tracker: str, labels: dict[str, str] | None, layout: str) -> str
             if custom
             else "Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`)."
         )
-        parts += ["### Triage labels", "", f"{summary} See `docs/agents/triage-labels.md`.", ""]
-    domain_line = "Multi-context: see `DOMAIN_MAP.md` and `docs/agents/domain.md`." if layout == "multi-context" else "Single-context. See `docs/agents/domain.md`."
+        parts += ["### Triage labels", "", f"{summary} See `{AGENTS_DIR}/{LABELS_DOC}`.", ""]
+    domain_line = f"Multi-context: see `DOMAIN_MAP.md` and `{AGENTS_DIR}/{DOMAIN_DOC}`." if layout == "multi-context" else f"Single-context. See `{AGENTS_DIR}/{DOMAIN_DOC}`."
     parts += ["### Domain docs", "", domain_line, ""]
     return "\n".join(parts)
 
@@ -123,7 +127,7 @@ def main() -> int:
                     help="required only when neither exists")
     ap.add_argument("--rename-legacy", action="store_true", help="git mv CONTEXT*.md -> GLOSSARY*.md")
     ap.add_argument("--create-labels", action="store_true", help="create missing labels via gh/glab")
-    ap.add_argument("--force", action="store_true", help="overwrite existing docs/agents/*.md")
+    ap.add_argument("--force", action="store_true", help=f"overwrite existing {AGENTS_DIR}/*.md")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and drafts, write nothing")
     args = ap.parse_args()
 
@@ -178,13 +182,13 @@ def main() -> int:
                 if subprocess.run(["git", "mv", item["from"], item["to"]], cwd=root, capture_output=True).returncode:
                     (root / item["from"]).rename(root / item["to"])  # untracked file
 
-    out_dir = root / "docs" / "agents"
+    out_dir = root / AGENTS_DIR
     for name, text in docs.items():
         path = out_dir / name
         if path.exists() and not args.force:
-            log.append(f"skip docs/agents/{name} (exists; --force to overwrite)")
+            log.append(f"skip {AGENTS_DIR}/{name} (exists; --force to overwrite)")
             continue
-        log.append(f"write docs/agents/{name}")
+        log.append(f"write {AGENTS_DIR}/{name}")
         if not args.dry_run:
             out_dir.mkdir(parents=True, exist_ok=True)
             path.write_text(text)

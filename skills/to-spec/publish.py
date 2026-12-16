@@ -2,7 +2,7 @@
 """Publish step of the to-spec skill.
 
 Lints the spec, then files it in the repo's issue tracker (from
-docs/agents/issue-tracker.md) with the mapped triage label: `ready-for-agent`,
+.agents/issue-tracker.md) with the mapped triage label: `ready-for-agent`,
 or `needs-info` when the spec has open questions. Never commits or pushes.
 Standard library only.
 
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 from lint_spec import lint
-from preflight import ROLES, label_map, repo_root, tracker_kind
+from preflight import AGENTS_DIR, ROLES, TRACKER_DOC, label_map, repo_root, tracker_kind
 
 
 def slugify(title: str) -> str:
@@ -102,7 +102,7 @@ def main() -> int:
                             "--description", spec.read_text(), "--yes"], root)
     if kind == "local":
         return publish_local(root, spec, args.title, label)
-    print("error: tracker is 'other'; file the spec by hand as described in docs/agents/issue-tracker.md",
+    print(f"error: tracker is 'other'; file the spec by hand as described in {AGENTS_DIR}/{TRACKER_DOC}",
           file=sys.stderr)
     return 2
 

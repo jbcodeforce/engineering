@@ -7,7 +7,7 @@ cycles. `base` checks that the current branch contains the integration branch
 tip. `cleanup` removes the worktrees and branches already merged into the
 integration branch. Standard library only.
 
-Tracker (from docs/agents/issue-tracker.md): GitHub through `gh`, or local
+Tracker (from ./agents/issue-tracker.md): GitHub through `gh`, or local
 markdown under `.scratch/<feature>/issues/NN-slug.md`, where `Status: done`
 (or closed, resolved, complete, wontfix) closes a ticket and a
 `Blocked by: 01, 02` line lists its blockers.
@@ -34,6 +34,8 @@ import sys
 from pathlib import Path
 
 CLOSED_STATUS = {"done", "closed", "resolved", "complete", "completed", "wontfix"}
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
+TRACKER_DOC = "issue-tracker.md"
 TRACKER_HEADING = re.compile(r"^#\s+Issue tracker:\s*(.+?)\s*$", re.MULTILINE)
 BLOCKED_LINE = re.compile(r"^\s*Blocked by:\s*(.+)$", re.IGNORECASE | re.MULTILINE)
 
@@ -48,7 +50,7 @@ def git_root(start: Path) -> Path:
 
 
 def tracker_kind(root: Path) -> str:
-    doc = root / "docs" / "agents" / "issue-tracker.md"
+    doc = root / AGENTS_DIR / TRACKER_DOC
     m = TRACKER_HEADING.search(doc.read_text(errors="replace")) if doc.is_file() else None
     kind = (m.group(1).lower() if m else "")
     return "github" if "github" in kind else "local" if "local" in kind else "unknown"
@@ -158,7 +160,7 @@ def cmd_frontier(args: argparse.Namespace) -> int:
     root = git_root(args.root.resolve())
     kind = tracker_kind(root)
     if kind == "unknown":
-        print("issue tracker not configured (docs/agents/issue-tracker.md): run /setup-skills", file=sys.stderr)
+        print("issue tracker not configured (./agents/issue-tracker.md): run /setup-skills", file=sys.stderr)
         return 2
     tickets = github_tickets(root, args.spec) if kind == "github" else local_tickets(root, args.spec)
     exclude = {e.strip().lstrip("#") for e in args.exclude.split(",") if e.strip()}

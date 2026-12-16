@@ -43,8 +43,22 @@ The Ralph Loop is an autonomous AI software engineering methodology created by A
 
 > study specs/00_spec.md
 
-Claude Code [delivers a plugin](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/ralph-loop/README.md) to run the loop inside a session.
+* Claude Code [delivers a plugin](https://github.com/anthropics/claude-plugins-official/blob/main/plugins/ralph-loop/README.md) to run the loop inside a session.
+```
+/ralph-loop "<prompt>" --max-iterations <n> --completion-promise "<text>"
+```
 
+With a generic feature prompt:
+```sh
+Implement feature X following TDD:
+1. Write failing tests
+2. Implement feature
+3. Run tests
+4. If any fail, debug and fix
+5. Refactor if needed
+6. Repeat until all green
+7. Output: <promise>COMPLETE</promise>
+```
 #### Example of a loop
 
 * A prompt to port one application from one technology to another:

@@ -31,6 +31,7 @@ SECTIONS = [
 ]
 MAX_STORIES = 25
 MIN_STORIES = 3
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
 
 H2 = re.compile(r"^##\s+(.+?)\s*$")
 HEADING = re.compile(r"^#{3,}\s+(.+?)\s*$")
@@ -38,7 +39,7 @@ FENCE = re.compile(r"^\s*```")
 NUMBERED = re.compile(r"^\d+\.\s")
 STORY = re.compile(r"^\d+\.\s+As (?:an?|the)\s+.+?,\s+I want\s+.+?,\s+so that\s+.+", re.IGNORECASE)
 FILE_NAME = re.compile(r"\b[\w./-]+\.(?:py|tsx?|jsx?|json|toml|ya?ml|sh|md|txt|cfg)\b")
-DIR_PATH = re.compile(r"(?<![\w/])\.?(?:src|docs|tests?|scripts|\.agents|\.scratch)/[\w./-]*")
+DIR_PATH = re.compile(rf"(?<![\w/])\.?(?:src|docs|tests?|scripts|{re.escape(AGENTS_DIR)}|\.scratch)/[\w./-]*")
 CAPS_DOC = re.compile(r"^[A-Z][A-Z0-9_-]*\.md$")
 NONE_ANSWER = re.compile(r"^(none|n/?a|no)\b", re.IGNORECASE)
 

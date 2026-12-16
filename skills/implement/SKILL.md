@@ -16,7 +16,7 @@ You orchestrate; subagents do the hands-on work, debugging included, each with a
 
 1. **Frontier.** Run `implement.py frontier <spec>` (issue number, or the local feature directory). It sorts tickets into READY, BLOCKED and DONE, and reports a dependency cycle as STUCK. Add `--exclude <ids>` for tickets in flight and `--done <ids>` for tickets already merged into the integration branch (the tracker closes tickets only at the end). Keep both lists as you go.
 
-2. **Explore** (optional). An **exploration subagent** reads the code and docs the tickets touch and saves markdown notes outside the repo, where every later subagent can read them. Implementers then spend their context on implementation.
+2. **Explore** (optional). An **exploration subagent** reads the code and .agents the tickets touch and saves markdown notes outside the repo, where every later subagent can read them. Implementers then spend their context on implementation.
 
 3. **Integration branch.** Create it. When the tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main opens no PR), marked as closing the spec and tickets.
 

@@ -2,7 +2,7 @@
 """Preflight step of the to-spec skill.
 
 Read-only. Gathers what the skill needs before writing a spec: the issue
-tracker and triage label mapping (from docs/agents/), the glossary terms, the
+tracker and triage label mapping (from .agents/), the glossary terms, the
 ADRs, and open issues that look like duplicates of the spec's subject.
 Standard library only.
 
@@ -19,6 +19,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
+TRACKER_DOC = "issue-tracker.md"
+LABELS_DOC = "triage-labels.md"
+ADR_DIR = "adr"
 ROLES = ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wontfix"]
 LABEL_ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|")
 TRACKER_HEADING = re.compile(r"^#\s+Issue tracker:\s*(.+?)\s*$", re.MULTILINE)
@@ -42,12 +46,12 @@ def repo_root(start: Path) -> Path:
 
 
 def tracker_kind(root: Path) -> str | None:
-    """Tracker named in docs/agents/issue-tracker.md: github, gitlab, local, other.
+    """Tracker named in .agents/issue-tracker.md: github, gitlab, local, other.
 
     Returns None when the file is missing or has no `# Issue tracker: ...`
     heading, which means /setup-skills has not been run.
     """
-    f = root / "docs" / "agents" / "issue-tracker.md"
+    f = root / AGENTS_DIR / TRACKER_DOC
     if not f.is_file():
         return None
     m = TRACKER_HEADING.search(f.read_text(errors="replace"))
@@ -63,11 +67,11 @@ def tracker_kind(root: Path) -> str | None:
 def label_map(root: Path) -> dict[str, str]:
     """Map each canonical triage role to this repo's label string.
 
-    Reads the table in docs/agents/triage-labels.md. Roles missing from the
+    Reads the table in .agents/triage-labels.md. Roles missing from the
     file map to themselves, so a repo that never customised labels still works.
     """
     mapping = {r: r for r in ROLES}
-    f = root / "docs" / "agents" / "triage-labels.md"
+    f = root / AGENTS_DIR / LABELS_DOC
     if f.is_file():
         for line in f.read_text(errors="replace").splitlines():
             m = LABEL_ROW.match(line.strip())
@@ -108,8 +112,8 @@ def glossary(root: Path) -> dict:
 
 
 def adrs(root: Path) -> list[str]:
-    """Relative paths of ADR files under docs/adr of the root and of every context."""
-    found = {p for d in context_dirs(root) for p in d.glob("docs/adr/*.md")}
+    """Relative paths of ADR files under .agents/adr of the root and of every context."""
+    found = {p for d in context_dirs(root) for p in d.glob(f"{AGENTS_DIR}/{ADR_DIR}/*.md")}
     return sorted(str(p.relative_to(root.resolve())) for p in found)
 
 

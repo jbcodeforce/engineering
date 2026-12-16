@@ -1,6 +1,6 @@
 # ADR Format
 
-ADRs live in `docs/adr/` as `NNNN-slug.md`. `domain.py adr new` picks the number and creates the folder; `domain.py lint` checks naming, title, summary length, and leftover placeholders.
+ADRs live in `.agents/adr/` as `NNNN-slug.md`. `domain.py adr new` picks the number and creates the folder; `domain.py lint` checks naming, title, summary length, and leftover placeholders.
 
 ## Template
 

@@ -33,6 +33,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
+TRACKER_DOC = "issue-tracker.md"
+LABELS_DOC = "triage-labels.md"
 REQUIRED = ("id", "title", "build", "criteria")
 LAYER_TITLE = re.compile(r"^(add|create|build|implement|write|set up)\s+(the\s+|a\s+)?(db|database|schema|data model|model|api|endpoint|ui|frontend|front-end|backend|back-end|migration|tests?)\b", re.IGNORECASE)
 PATH_LIKE = re.compile(r"(?<![\w/])(?:[\w.-]+/)+[\w.-]+\.\w{1,5}\b|\b\w+\.(?:py|tsx?|jsx?|java|go|rs|sql|ya?ml)\b")
@@ -133,14 +136,14 @@ def git_root(start: Path) -> Path:
 
 
 def tracker_kind(root: Path) -> str:
-    doc = root / "docs" / "agents" / "issue-tracker.md"
+    doc = root / AGENTS_DIR / TRACKER_DOC
     m = TRACKER_HEADING.search(doc.read_text(errors="replace")) if doc.is_file() else None
     name = m.group(1).lower() if m else ""
     return "github" if "github" in name else "local" if "local" in name else "gitlab" if "gitlab" in name else "unknown"
 
 
 def ready_label(root: Path) -> str:
-    doc = root / "docs" / "agents" / "triage-labels.md"
+    doc = root / AGENTS_DIR / LABELS_DOC
     rows = dict(LABEL_ROW.findall(doc.read_text(errors="replace"))) if doc.is_file() else {}
     return rows.get("ready-for-agent", "ready-for-agent")
 
@@ -226,7 +229,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
     if kind == "github":
         parent = draft.get("parent")
         return publish_github(root, order, int(parent) if parent else None, label, args.dry_run)
-    print(f"error: tracker is '{kind}'; file the tickets by hand from `check` output, in order, as docs/agents/issue-tracker.md describes", file=sys.stderr)
+    print(f"error: tracker is '{kind}'; file the tickets by hand from `check` output, in order, as {AGENTS_DIR}/{TRACKER_DOC} describes", file=sys.stderr)
     return 2
 
 

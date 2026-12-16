@@ -30,6 +30,8 @@ LEGACY_NAME = re.compile(r"\b(?:CONTEXT(?:-MAP)?|GLOSSARY-MAP)\.md\b")
 MAP_LINK = re.compile(r"\]\((?P<target>[^)\s]+GLOSSARY\.md)\)|`(?P<code>[^`\s]*GLOSSARY\.md)`")
 
 LEGACY_RENAMES = {"CONTEXT.md": "GLOSSARY.md", "CONTEXT-MAP.md": "DOMAIN_MAP.md", "GLOSSARY-MAP.md": "DOMAIN_MAP.md"}
+AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
+ADR_DIR = "adr"
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".scratch"}
 
 
@@ -140,10 +142,10 @@ def triage_installed(root: Path, skill_dir: Path) -> dict:
     """
     candidates = [
         skill_dir.parent / "triage",
-        root / ".agents" / "skills" / "triage",
+        root / AGENTS_DIR / "skills" / "triage",
         root / ".claude" / "skills" / "triage",
         root / ".bob" / "skills" / "triage",
-        Path.home() / ".agents" / "skills" / "triage",
+        Path.home() / AGENTS_DIR / "skills" / "triage",
         Path.home() / ".claude" / "skills" / "triage",
         Path.home() / ".bob" / "skills" / "triage",
     ]
@@ -184,7 +186,7 @@ def explore(root: Path, skill_dir: Path) -> dict:
     """Inspect the repo (read-only) and gather everything step 2 of setup needs.
 
     Collects remotes, AGENTS.md/CLAUDE.md state, domain files (including legacy
-    CONTEXT*.md names to rename), ADR dirs, prior docs/agents output, the
+    CONTEXT*.md names to rename), ADR dirs, prior .agents output, the
     .scratch/ marker, triage-skill availability and bounded contexts, then adds
     a recommended answer per section via `recommend`. Returns a JSON-serialisable dict.
     """
@@ -209,17 +211,17 @@ def explore(root: Path, skill_dir: Path) -> dict:
         for old, new in LEGACY_RENAMES.items()
         if domain_files[old] and not domain_files[new]
     ]
-    domain_doc = root / "docs" / "agents" / "domain.md"
+    domain_doc = root / AGENTS_DIR / "domain.md"
     legacy_refs_in_domain_doc = (
         sorted({m.group(0) for m in LEGACY_NAME.finditer(domain_doc.read_text(errors="replace"))})
         if domain_doc.is_file()
         else []
     )
 
-    agents_dir = root / "docs" / "agents"
+    agents_dir = root / AGENTS_DIR
     prior_output = sorted(p.name for p in agents_dir.glob("*.md")) if agents_dir.is_dir() else []
 
-    adr_dirs = find_dirs(root, "docs/adr") + find_dirs(root, "src/*/docs/adr")
+    adr_dirs = find_dirs(root, f"{AGENTS_DIR}/{ADR_DIR}") + find_dirs(root, "src/*/docs/adr")
     scratch = (root / ".scratch").is_dir()
     triage = triage_installed(root, skill_dir)
     contexts = bounded_contexts(root, any(domain_files[n] for n in ("DOMAIN_MAP.md", "GLOSSARY-MAP.md", "CONTEXT-MAP.md")))
@@ -321,9 +323,9 @@ def render(f: dict) -> str:
     for item in f["legacy_domain_files"]:
         L.append(f"  - legacy file: offer `{item['git_mv']}`")
     if f["legacy_refs_in_docs_agents_domain"]:
-        L.append(f"  - rewrite {f['legacy_refs_in_docs_agents_domain']} in `docs/agents/domain.md`")
+        L.append(f"  - rewrite {f['legacy_refs_in_docs_agents_domain']} in `{AGENTS_DIR}/domain.md`")
     L.append(f"- ADR dirs: {f['adr_dirs'] or 'none'}")
-    L.append(f"- `docs/agents/` existing output: {f['docs_agents_existing'] or 'none'}")
+    L.append(f"- `{AGENTS_DIR}/` existing output: {f['docs_agents_existing'] or 'none'}")
     L.append(f"- `.scratch/`: {yn(f['scratch_dir'])}")
     t = f["triage_skill"]
     L.append(f"- `triage` skill installed: {yn(t['installed'])}" + (f" ({t['location']})" if t["location"] else " (labels are written anyway; `/triage` is unavailable)"))

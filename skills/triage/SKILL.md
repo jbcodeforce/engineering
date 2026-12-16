@@ -4,9 +4,9 @@ description: "Move issues and external PRs through the triage roles: categorise,
 disable-model-invocation: true
 ---
 
-Move issues on the project issue tracker through a small state machine of triage roles. When the repo treats external pull requests as a request surface (see `docs/agents/issue-tracker.md`), **a PR is an issue with attached code**: same roles, states and machine, with the deltas marked "for a PR".
+Move issues on the project issue tracker through a small state machine of triage roles. When the repo treats external pull requests as a request surface (see `.agents/issue-tracker.md`), **a PR is an issue with attached code**: same roles, states and machine, with the deltas marked "for a PR".
 
-`triage.py` sits next to this file (standard library only): `python3 <skill-dir>/triage.py`. It covers the GitHub tracker; for another tracker, follow `docs/agents/issue-tracker.md` by hand and keep the same rules. Label strings come from `docs/agents/triage-labels.md`; if it is missing, tell the user to run `/setup-skills`.
+`triage.py` sits next to this file (standard library only): `python3 <skill-dir>/triage.py`. It covers the GitHub tracker; for another tracker, follow `.agents/issue-tracker.md` by hand and keep the same rules. Label strings come from `.agents/triage-labels.md`; if it is missing, tell the user to run `/setup-skills`.
 
 ## Roles
 

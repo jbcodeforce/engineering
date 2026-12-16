@@ -54,4 +54,4 @@ A `DOMAIN_MAP.md` at the repo root lists the contexts and how they relate; `doma
 - **Ordering ↔ Billing**: Shared types for `CustomerId` and `Money`
 ```
 
-Each context keeps its own `docs/adr/` beside its glossary; system-wide decisions live in the root `docs/adr/`.
+Each context keeps its own `.agents/adr/` beside its glossary; system-wide decisions live in the root `.agents/adr/`.
