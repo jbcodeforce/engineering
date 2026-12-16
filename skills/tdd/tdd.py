@@ -29,7 +29,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "target", "build", "dist", ".tox"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "target", "build", "dist", ".tox", ".agents"}
 ASSERTION_MESSAGE = re.compile(r"^(assert\b|AssertionError|Failed: DID NOT RAISE|.*AssertionFailedError|.*ComparisonFailure)")
 MOCK_CALL_CHECKS = {"assert_called", "assert_called_once", "assert_called_with", "assert_called_once_with", "assert_has_calls", "assert_any_call", "call_count", "call_args", "call_args_list", "mock_calls"}
 PATCH_NAMES = {"patch", "setattr"}

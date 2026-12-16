@@ -238,7 +238,7 @@ def rationale_comments(root: Path, files: list[Path], limit: int) -> list[dict]:
 def existing_adrs(root: Path) -> list[dict]:
     out = []
     for d in sorted(root.glob(f"**/{AGENTS_DIR}/{ADR_DIR}")):
-        if SKIP_DIRS & set(d.relative_to(root).parts):
+        if SKIP_DIRS & set(d.relative_to(root).parts[:-2]):  # the .agents/adr suffix itself is the target
             continue
         for p in sorted(d.glob("*.md")):
             first = next((ln for ln in p.read_text(errors="replace").splitlines() if ln.startswith("# ")), "")

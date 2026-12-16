@@ -8,8 +8,8 @@ import pytest
 
 from conftest import run
 
-TRACKER_LOCAL = {"docs/agents/issue-tracker.md": "# Issue tracker: Local Markdown\n"}
-TRACKER_GH = {"docs/agents/issue-tracker.md": "# Issue tracker: GitHub\n"}
+TRACKER_LOCAL = {".agents/issue-tracker.md": "# Issue tracker: Local Markdown\n"}
+TRACKER_GH = {".agents/issue-tracker.md": "# Issue tracker: GitHub\n"}
 
 
 def ticket(id, title, blocked_by=(), build="Behaviour a user can verify.", criteria=("It works",)):
@@ -79,7 +79,7 @@ def test_publish_rejects_a_bad_draft(make_repo, tmp_path):
 
 def test_publish_uses_the_repo_label_for_ready_for_agent(make_repo, tmp_path):
     labels = "| Label in skills | Label in our tracker | Meaning |\n|---|---|---|\n| `ready-for-agent` | `afk` | x |\n"
-    repo = make_repo({**TRACKER_LOCAL, "docs/agents/triage-labels.md": labels})
+    repo = make_repo({**TRACKER_LOCAL, ".agents/triage-labels.md": labels})
     run("to-tickets", "tickets.py", "publish", draft(tmp_path, GOOD[:1]), cwd=repo)
     assert (next((repo / ".scratch/csv-export/issues").glob("01-*.md"))).read_text().startswith("Status: afk\n")
 
@@ -100,5 +100,5 @@ def test_publish_github_creates_blockers_first(make_repo, tmp_path, fake_gh, nat
 
 
 def test_other_trackers_exit_2(make_repo, tmp_path):
-    repo = make_repo({"docs/agents/issue-tracker.md": "# Issue tracker: Jira\n"})
+    repo = make_repo({".agents/issue-tracker.md": "# Issue tracker: Jira\n"})
     assert run("to-tickets", "tickets.py", "publish", draft(tmp_path, GOOD), cwd=repo).rc == 2

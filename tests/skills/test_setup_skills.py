@@ -36,9 +36,9 @@ def test_apply_writes_tracker_labels_domain_docs_and_the_block(make_repo):
     r = run("setup-skills", "apply.py", cwd=repo)
     assert r.rc == 0
     for name in ("issue-tracker.md", "triage-labels.md", "domain.md"):
-        assert (repo / "docs/agents" / name).is_file(), name
+        assert (repo / ".agents" / name).is_file(), name
     agents = (repo / "AGENTS.md").read_text()
-    assert "## Agent skills" in agents and "docs/agents/triage-labels.md" in agents
+    assert "## Agent skills" in agents and ".agents/triage-labels.md" in agents
 
 
 def test_apply_is_idempotent_and_replaces_only_its_block(make_repo):
@@ -52,19 +52,19 @@ def test_apply_is_idempotent_and_replaces_only_its_block(make_repo):
 def test_dry_run_writes_nothing(make_repo):
     repo = github_repo(make_repo)
     r = run("setup-skills", "apply.py", "--dry-run", cwd=repo)
-    assert r.rc == 0 and "DRY RUN" in r.out and not (repo / "docs/agents").exists()
+    assert r.rc == 0 and "DRY RUN" in r.out and not (repo / ".agents").exists()
 
 
 def test_existing_docs_are_skipped_without_force(make_repo):
-    repo = github_repo(make_repo, {"docs/agents/issue-tracker.md": "mine\n"})
+    repo = github_repo(make_repo, {".agents/issue-tracker.md": "mine\n"})
     run("setup-skills", "apply.py", cwd=repo)
-    assert (repo / "docs/agents/issue-tracker.md").read_text() == "mine\n"
+    assert (repo / ".agents/issue-tracker.md").read_text() == "mine\n"
 
 
 def test_multi_context_layout_when_several_glossaries_exist(make_repo):
     repo = github_repo(make_repo, {"DOMAIN_MAP.md": "- [A](./a/GLOSSARY.md): a\n- [B](./b/GLOSSARY.md): b\n", "a/GLOSSARY.md": GLOSS, "b/GLOSSARY.md": GLOSS})
     run("setup-skills", "apply.py", cwd=repo)
-    assert "Multi-context: see `DOMAIN_MAP.md` and `docs/agents/domain.md`." in (repo / "AGENTS.md").read_text()
+    assert "Multi-context: see `DOMAIN_MAP.md` and `.agents/domain.md`." in (repo / "AGENTS.md").read_text()
 
 
 def test_no_agent_file_asks_the_user(make_repo):
@@ -80,10 +80,27 @@ def test_legacy_map_names_are_offered_for_rename_to_domain_map(make_repo):
     assert {i["to"] for i in legacy} == {"DOMAIN_MAP.md"}
 
 
+def test_explore_finds_adr_dirs_in_every_context(make_repo):
+    """ADR dirs are detected wherever they live — the root, each context's
+    `.agents/adr`, the legacy `src/*/docs/adr` — but never inside SKIP_DIRS noise."""
+    repo = github_repo(
+        make_repo,
+        {
+            ".agents/adr/0000-root.md": "# Root\n",
+            "tools/flink/.agents/adr/0001-generate-sql.md": "# Generate SQL\n",
+            "src/legacy/docs/adr/0002-raw-rows.md": "# Raw rows\n",
+            ".scratch/x/.agents/adr/0003-hidden.md": "# Hidden\n",
+        },
+    )
+    info = json.loads(run("setup-skills", "explore.py", "--json", "--root", str(repo)).out)
+    assert info["adr_dirs"] == [".agents/adr", "src/legacy/docs/adr", "tools/flink/.agents/adr"]
+    assert info["bounded_contexts"] == ["src/legacy", "tools/flink"]
+
+
 def test_triage_labels_override(make_repo):
     repo = github_repo(make_repo)
     run("setup-skills", "apply.py", "--label", "needs-triage=bug:triage", cwd=repo)
-    assert "`bug:triage`" in (repo / "docs/agents/triage-labels.md").read_text()
+    assert "`bug:triage`" in (repo / ".agents/triage-labels.md").read_text()
 
 
 def test_explore_sees_the_triage_skill_installed(make_repo):
@@ -99,7 +116,7 @@ def test_single_context_block_is_a_sentence(make_repo):
     """F4: the block read "single-context. See ..." in lowercase."""
     repo = github_repo(make_repo)
     run("setup-skills", "apply.py", cwd=repo)
-    assert "Single-context. See `docs/agents/domain.md`." in (repo / "AGENTS.md").read_text()
+    assert "Single-context. See `.agents/domain.md`." in (repo / "AGENTS.md").read_text()
 
 
 def test_dry_run_names_the_contexts_and_the_claude_md_status(make_repo):
@@ -117,7 +134,7 @@ def test_domain_template_does_not_assume_src_contexts(make_repo):
     """F3: contexts live wherever DOMAIN_MAP.md links them."""
     repo = github_repo(make_repo)
     run("setup-skills", "apply.py", cwd=repo)
-    template = (repo / "docs/agents/domain.md").read_text()
+    template = (repo / ".agents/domain.md").read_text()
     assert "src/<context>" not in template and "<context-dir>/" in template
 
 

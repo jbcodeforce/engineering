@@ -27,7 +27,7 @@ ROLES = ["needs-triage", "needs-info", "ready-for-agent", "ready-for-human", "wo
 LABEL_ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|")
 TRACKER_HEADING = re.compile(r"^#\s+Issue tracker:\s*(.+?)\s*$", re.MULTILINE)
 GLOSSARY_TERM = re.compile(r"^\*\*([^*]+)\*\*", re.MULTILINE)
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".scratch"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".scratch", ".agents"}
 
 
 def run(cmd: list[str], cwd: Path) -> str | None:

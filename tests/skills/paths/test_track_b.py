@@ -15,7 +15,7 @@ from conftest import git, run
 
 pytestmark = pytest.mark.paths
 
-LOCAL = {"docs/agents/issue-tracker.md": "# Issue tracker: Local Markdown\n", "docs/agents/triage-labels.md": "| Label in skills | Label in our tracker | M |\n|--|--|--|\n| `ready-for-agent` | `ready-for-agent` | x |\n"}
+LOCAL = {".agents/issue-tracker.md": "# Issue tracker: Local Markdown\n", ".agents/triage-labels.md": "| Label in skills | Label in our tracker | M |\n|--|--|--|\n| `ready-for-agent` | `ready-for-agent` | x |\n"}
 
 
 def test_track_b_local_tracker(make_repo, tmp_path, valid_spec):
@@ -88,7 +88,7 @@ def test_track_b_github_tracker_round_trip(make_repo, tmp_path, fake_gh):
         "issue view 101": '{"number":101,"title":"One","state":"OPEN","body":"","blockedBy":{"nodes":[]}}',
         "issue view 102": '{"number":102,"title":"Two","state":"OPEN","body":"Blocked by: #101","blockedBy":{"nodes":[]}}',
     })
-    repo = make_repo({"docs/agents/issue-tracker.md": "# Issue tracker: GitHub\n"})
+    repo = make_repo({".agents/issue-tracker.md": "# Issue tracker: GitHub\n"})
     draft = tmp_path / "d.json"
     draft.write_text(json.dumps({"parent": 7, "tickets": [
         {"id": "a", "title": "One", "build": "x", "blocked_by": [], "criteria": ["c"]},

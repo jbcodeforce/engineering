@@ -6,7 +6,7 @@ import json
 
 from conftest import git, run
 
-TRACKER = {"docs/agents/issue-tracker.md": "# Issue tracker: Local Markdown\n"}
+TRACKER = {".agents/issue-tracker.md": "# Issue tracker: Local Markdown\n"}
 
 
 def tickets(**overrides):
@@ -70,7 +70,7 @@ def test_github_tracker_uses_native_blockers_then_body_fallback(make_repo, fake_
         "issue view 9": '{"number":9,"title":"B","state":"OPEN","body":"","blockedBy":{"nodes":[{"number":8,"state":"CLOSED"}]}}',
         "issue view 10": '{"number":10,"title":"C","state":"OPEN","body":"Blocked by: #9","blockedBy":{"nodes":[]}}',
     })
-    repo = make_repo({"docs/agents/issue-tracker.md": "# Issue tracker: GitHub\n"})
+    repo = make_repo({".agents/issue-tracker.md": "# Issue tracker: GitHub\n"})
     r = run("implement", "implement.py", "frontier", "#7", "--json", cwd=repo)
     f = json.loads(r.out)
     assert f["ready"] == ["9"] and f["blocked"] == {"10": ["9"]} and f["done"] == ["8"]

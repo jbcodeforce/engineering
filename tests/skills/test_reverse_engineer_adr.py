@@ -25,7 +25,7 @@ FILES = {
     "infra/main.tf": 'provider "aws" {}\n',
     ".env.example": "DB_URL=x\nAPI_KEY=y\n",
     "app/events/handlers.py": "# We use raw SQL instead of an ORM here, deliberately.\nx = 1\n",
-    "docs/adr/0001-first.md": "# First decision\n\nBecause.\n",
+    ".agents/adr/0001-first.md": "# First decision\n\nBecause.\n",
     "tests/fixtures/noise/compose.yml": "image: ignored:1\n",
 }
 
@@ -46,7 +46,7 @@ def test_scan_reports_evidence(make_repo):
     assert infra["compose_images"] == ["postgres:16"] and infra["terraform_providers"] == ["aws"]
     assert infra["env_keys"] == ["API_KEY", "DB_URL"]
     assert any("instead of an ORM" in c["text"] for c in info["rationale_comments"])
-    assert info["existing_adrs"] == [{"file": "docs/adr/0001-first.md", "title": "First decision"}]
+    assert info["existing_adrs"] == [{"file": ".agents/adr/0001-first.md", "title": "First decision"}]
     assert "app/events" in info["architecture_dirs"]
 
 
@@ -90,3 +90,18 @@ def test_scan_skips_agent_plan_folders(make_repo):
     repo = make_repo({**FILES, ".bob/plans/p.md": "We chose X instead of Y deliberately.\n", ".claude/notes.md": "instead of that\n"})
     where = [c["where"] for c in scan(repo)["rationale_comments"]]
     assert where and not any(w.startswith((".bob", ".claude")) for w in where)
+
+
+def test_scan_finds_adrs_under_every_context_but_not_under_noise(make_repo):
+    """The SKIP_DIRS filter checks the parent directories, never the `.agents/adr` target itself."""
+    repo = make_repo(
+        {
+            **FILES,
+            "tools/flink/.agents/adr/0002-second.md": "# Second\n",
+            ".scratch/x/.agents/adr/0003-ignored.md": "# Ignored\n",
+        }
+    )
+    assert [a["file"] for a in scan(repo)["existing_adrs"]] == [
+        ".agents/adr/0001-first.md",
+        "tools/flink/.agents/adr/0002-second.md",
+    ]

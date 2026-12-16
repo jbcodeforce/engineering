@@ -6,7 +6,7 @@ import json
 
 from conftest import run
 
-LOCAL = {"docs/agents/issue-tracker.md": "# Issue tracker: Local Markdown\n"}
+LOCAL = {".agents/issue-tracker.md": "# Issue tracker: Local Markdown\n"}
 
 
 def lint(tmp_path, text, *args):
@@ -41,13 +41,13 @@ def test_file_paths_in_decisions_are_flagged(tmp_path, valid_spec):
 
 
 def test_preflight_reports_tracker_labels_glossary_and_adrs(make_repo):
-    repo = make_repo({**LOCAL, "GLOSSARY.md": "# C\n\nD.\n\n## Language\n\n**Order**:\nA buy.\n", "docs/adr/0001-x.md": "# X\n\nBecause.\n",
-                      "docs/agents/triage-labels.md": "| Label in skills | Label in our tracker | M |\n|--|--|--|\n| `ready-for-agent` | `afk` | x |\n"})
+    repo = make_repo({**LOCAL, "GLOSSARY.md": "# C\n\nD.\n\n## Language\n\n**Order**:\nA buy.\n", ".agents/adr/0001-x.md": "# X\n\nBecause.\n",
+                      ".agents/triage-labels.md": "| Label in skills | Label in our tracker | M |\n|--|--|--|\n| `ready-for-agent` | `afk` | x |\n"})
     r = run("to-spec", "preflight.py", "--json", cwd=repo)
     info = json.loads(r.out)
     assert r.rc == 0 and info["tracker"] == "local"
     assert info["labels"]["ready-for-agent"] == "afk" and "Order" in info["glossary"]["terms"]
-    assert info["adrs"] == ["docs/adr/0001-x.md"]
+    assert info["adrs"] == [".agents/adr/0001-x.md"]
 
 
 def test_publish_local_files_the_spec_with_ready_for_agent(make_repo, tmp_path, valid_spec):
@@ -85,6 +85,6 @@ def test_publish_requires_a_configured_tracker(make_repo, tmp_path, valid_spec):
 def test_preflight_reads_glossaries_and_adrs_of_every_context_in_the_map(make_repo):
     """Regression F25: contexts listed in DOMAIN_MAP.md can live anywhere, not only under src/."""
     repo = make_repo({**LOCAL, "DOMAIN_MAP.md": "- [Svc](./tools/svc/GLOSSARY.md): s\n",
-                      "tools/svc/GLOSSARY.md": "# S\n\nD.\n\n## Language\n\n**Widget**:\nA part.\n", "tools/svc/docs/adr/0001-x.md": "# X\n\nBecause.\n"})
+                      "tools/svc/GLOSSARY.md": "# S\n\nD.\n\n## Language\n\n**Widget**:\nA part.\n", "tools/svc/.agents/adr/0001-x.md": "# X\n\nBecause.\n"})
     info = json.loads(run("to-spec", "preflight.py", "--json", cwd=repo).out)
-    assert "Widget" in info["glossary"]["terms"] and info["adrs"] == ["tools/svc/docs/adr/0001-x.md"]
+    assert "Widget" in info["glossary"]["terms"] and info["adrs"] == ["tools/svc/.agents/adr/0001-x.md"]

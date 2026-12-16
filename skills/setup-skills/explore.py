@@ -32,7 +32,7 @@ MAP_LINK = re.compile(r"\]\((?P<target>[^)\s]+GLOSSARY\.md)\)|`(?P<code>[^`\s]*G
 LEGACY_RENAMES = {"CONTEXT.md": "GLOSSARY.md", "CONTEXT-MAP.md": "DOMAIN_MAP.md", "GLOSSARY-MAP.md": "DOMAIN_MAP.md"}
 AGENTS_DIR = ".agents"  # single source of truth: where the repo's agent config and docs live
 ADR_DIR = "adr"
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".scratch"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".scratch", ".agents"}
 
 
 def run_git(root: Path, *args: str) -> str | None:
@@ -133,6 +133,24 @@ def find_files(root: Path, name: str) -> list[str]:
     )
 
 
+def find_adr_dirs(root: Path) -> list[str]:
+    """Directories holding ADRs, as sorted relative paths: every context-level
+    `<dir>/.agents/adr` plus the legacy `src/*/docs/adr` layout.
+
+    SKIP_DIRS is checked on the parent directories only, so the target suffix
+    itself never cancels the search.
+    """
+    found: set[str] = set()
+    for pattern in (f"**/{AGENTS_DIR}/{ADR_DIR}", "src/*/docs/adr"):
+        for p in root.glob(pattern):
+            if not p.is_dir():
+                continue
+            rel = p.relative_to(root)
+            if not set(rel.parts[:-2]) & SKIP_DIRS:
+                found.add(str(rel))
+    return sorted(found)
+
+
 def triage_installed(root: Path, skill_dir: Path) -> dict:
     """Detect whether the `triage` skill is installed (informational: the labels are written either way).
 
@@ -158,10 +176,11 @@ def triage_installed(root: Path, skill_dir: Path) -> dict:
 def bounded_contexts(root: Path, glossary_map_present: bool) -> list[str]:
     """Guess the repo's bounded contexts (DDD sense) from on-disk conventions.
 
-    Signals: GLOSSARY.md/CONTEXT.md files below the root, src/*/docs/adr
-    directories, and links in DOMAIN_MAP.md and its legacy names. Returns sorted
-    relative directories; more than one means the multi-context layout is worth
-    offering. A heuristic only: the setup skill tells the user to verify it.
+    Signals: GLOSSARY.md/CONTEXT.md files below the root, ADR directories
+    (`<dir>/.agents/adr`, and the legacy `src/*/docs/adr`), and links in
+    DOMAIN_MAP.md and its legacy names. Returns sorted relative directories; more
+    than one means the multi-context layout is worth offering. A heuristic only:
+    the setup skill tells the user to verify it.
     """
     contexts: set[str] = set()
     for name in ("GLOSSARY.md", "CONTEXT.md"):
@@ -169,7 +188,10 @@ def bounded_contexts(root: Path, glossary_map_present: bool) -> list[str]:
             parent = str(Path(f).parent)
             if parent != ".":
                 contexts.add(parent)
-    contexts.update(str(Path(d).parent.parent) for d in find_dirs(root, "src/*/docs/adr"))
+    for d in find_adr_dirs(root):
+        parent = str(Path(d).parent.parent)
+        if parent != ".":
+            contexts.add(parent)
     if glossary_map_present:
         for fname in ("DOMAIN_MAP.md", "GLOSSARY-MAP.md", "CONTEXT-MAP.md"):
             f = root / fname
@@ -221,7 +243,7 @@ def explore(root: Path, skill_dir: Path) -> dict:
     agents_dir = root / AGENTS_DIR
     prior_output = sorted(p.name for p in agents_dir.glob("*.md")) if agents_dir.is_dir() else []
 
-    adr_dirs = find_dirs(root, f"{AGENTS_DIR}/{ADR_DIR}") + find_dirs(root, "src/*/docs/adr")
+    adr_dirs = find_adr_dirs(root)
     scratch = (root / ".scratch").is_dir()
     triage = triage_installed(root, skill_dir)
     contexts = bounded_contexts(root, any(domain_files[n] for n in ("DOMAIN_MAP.md", "GLOSSARY-MAP.md", "CONTEXT-MAP.md")))

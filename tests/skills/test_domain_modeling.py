@@ -107,7 +107,7 @@ def test_adr_new_numbers_sequentially_and_lint_flags_placeholder(make_repo):
     repo = make_repo({"GLOSSARY.md": GLOSSARY})
     first = run("domain-modeling", "domain.py", "adr", "new", "Use events", cwd=repo).out.strip()
     second = run("domain-modeling", "domain.py", "adr", "new", "Use a queue", cwd=repo).out.strip()
-    assert first == "docs/adr/0001-use-events.md" and second == "docs/adr/0002-use-a-queue.md"
+    assert first == ".agents/adr/0001-use-events.md" and second == ".agents/adr/0002-use-a-queue.md"
     r = run("domain-modeling", "domain.py", "lint", cwd=repo)
     assert r.rc == 1 and "TODO" in r.out
     (repo / first).write_text("# Use events\n\nWe publish domain events because consumers vary.\n")
@@ -118,7 +118,7 @@ def test_adr_new_numbers_sequentially_and_lint_flags_placeholder(make_repo):
 def test_adr_new_context_is_relative_to_root(make_repo, tmp_path):
     repo = make_repo({"GLOSSARY.md": GLOSSARY})
     r = run("domain-modeling", "domain.py", "--root", str(repo), "adr", "new", "Local choice", "--context", "svc", cwd=tmp_path)
-    assert r.out.strip() == "svc/docs/adr/0001-local-choice.md"
+    assert r.out.strip() == "svc/.agents/adr/0001-local-choice.md"
 
 
 def test_forms_regex_handles_plurals():
@@ -141,7 +141,7 @@ def test_contexts_prints_the_adr_context_value(make_repo):
     out = run("domain-modeling", "domain.py", "contexts", cwd=repo).out
     assert "(adr new --context tools/svc)" in out and "(adr new, no --context)" in out
     made = run("domain-modeling", "domain.py", "adr", "new", "Owned here", "--context", "tools/svc", cwd=repo).out.strip()
-    assert made == "tools/svc/docs/adr/0001-owned-here.md"
+    assert made == "tools/svc/.agents/adr/0001-owned-here.md"
 
 
 def test_usage_ignores_generated_fixture_and_agent_note_files(make_repo):
@@ -167,5 +167,5 @@ def test_usage_exclude_glob(make_repo):
 def test_file_line_citations_do_not_count_as_sentences(make_repo):
     """F17: an ADR with `file:line` citations stays within the 1-3 sentence limit."""
     adr = "# Choice\n\nStatements are generated (`tools/flink/deploy.py:1-15`), so an ORM adds nothing. Raw SQL stays simple (`tools/flink/state.py:40`). Revisit if that changes.\n"
-    repo = make_repo({"GLOSSARY.md": GLOSSARY, "docs/adr/0001-choice.md": adr})
+    repo = make_repo({"GLOSSARY.md": GLOSSARY, ".agents/adr/0001-choice.md": adr})
     assert "exceeds" not in run("domain-modeling", "domain.py", "lint", cwd=repo).out

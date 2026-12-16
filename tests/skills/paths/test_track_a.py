@@ -38,7 +38,7 @@ def test_track_a_chain(make_repo):
 
     # Step 0: setup-skills
     assert run("setup-skills", "apply.py", cwd=repo).rc == 0
-    assert (repo / "docs/agents/triage-labels.md").is_file(), "later skills read the label mapping"
+    assert (repo / ".agents/triage-labels.md").is_file(), "later skills read the label mapping"
     assert "## Agent skills" in (repo / "AGENTS.md").read_text()
 
     # Step 1: domain-modeling (the agent writes the glossaries and the map)
@@ -56,7 +56,7 @@ def test_track_a_chain(make_repo):
     scan = json.loads(run("reverse-engineer-adr", "scan.py", "--root", str(repo), "--json").out)
     assert scan["dependencies"]["orm"] and any("instead of an ORM" in c["text"] for c in scan["rationale_comments"])
     created = run("domain-modeling", "domain.py", "adr", "new", "Generate SQL by hand", "--context", "tools/flink", cwd=repo).out.strip()
-    assert created == "tools/flink/docs/adr/0001-generate-sql-by-hand.md"
+    assert created == "tools/flink/.agents/adr/0001-generate-sql-by-hand.md"
     assert run("domain-modeling", "domain.py", "lint", cwd=repo).rc == 1, "the unfilled placeholder must block"
     (repo / created).write_text("# Generate SQL by hand\n\nStatements are generated, so an ORM adds nothing (tools/flink/deploy.py:1).\n")
     assert run("domain-modeling", "domain.py", "lint", cwd=repo).rc == 0

@@ -31,7 +31,7 @@ Multi-context repo (presence of `DOMAIN_MAP.md` at the root). The contexts sit w
 ├── .agents/adr/                          ← system-wide decisions
 └── <context-dir>/
     ├── GLOSSARY.md
-    └── docs/adr/                      ← context-specific decisions
+    └── .agents/adr/                    ← context-specific decisions
 ```
 
 ## Use the glossary's vocabulary
