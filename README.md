@@ -277,6 +277,8 @@ Some skills are invoked automatically by agents when doing a task, while others 
 * [grilling](skills/grilling/SKILL.md): Interview the user in rounds over a design tree until nothing is left assumed.
 * [grill-with-docs](skills/grill-with-docs/SKILL.md): `grilling` plus `domain-modeling`: sharpen a plan while the glossary and ADRs are written as decisions land.
 * [improve-codebase-architecture](skills/improve-codebase-architecture/SKILL.md): Rank deepening candidates with `survey.py` (flags, hot spots, overlap), render them as an HTML report with `report.py`, then grill the chosen one.
+* [Retro](skills/retro/SKILL.md): Conduct a retrospective on a coding session.
+* [Research](skills/research/SKILL.md): Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo
 
 ## Production
 
