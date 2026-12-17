@@ -36,7 +36,7 @@ Optional trailing sections: `## Relationships` (how terms connect, as bullets) a
 
 ## Multiple contexts
 
-A `DOMAIN_MAP.md` at the repo root lists the contexts and how they relate; `domain.py contexts` reads it and reports broken links.
+A `DOMAIN_MAP.md` at the repo root lists the contexts and how they relate; `domain.py contexts` reads it and reports broken links. `domain.py context add` creates a context and registers it here.
 
 ```md
 # Domain Map

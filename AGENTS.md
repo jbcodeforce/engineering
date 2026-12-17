@@ -2,12 +2,12 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues (`gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues (`gh` CLI). See `.agents/issue-tracker.md`.
 
 ### Triage labels
 
-Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `.agents/triage-labels.md`.
 
 ### Domain docs
 
-single-context. See `docs/agents/domain.md`.
+Multi-context: see `DOMAIN_MAP.md` and `.agents/domain.md`.

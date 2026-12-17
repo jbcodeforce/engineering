@@ -16,6 +16,7 @@ Actively build and sharpen the project's domain model as you design: challenging
 | `usage [TERM ...]` | where each term and its `_Avoid_` synonyms appear in the repo |
 | `lint` | glossary and ADR structure; fix every ERROR |
 | `adr new TITLE [--context DIR]` | next-numbered ADR file, folder created on demand; `--context` is the context directory `contexts` prints, and repo-wide decisions omit it |
+| `context add NAME --description TEXT [--dir DIR]` | new context: empty `GLOSSARY.md` plus its `DOMAIN_MAP.md` entry; a single-context repo is promoted to multi-context, its root glossary left in place |
 
 Create `GLOSSARY.md` when the first term resolves. When several contexts exist, infer the one the topic belongs to; ask if unclear.
 
@@ -25,6 +26,7 @@ Run `contexts` first, then take the branch that fits:
 
 - **No glossary yet** ("define the domains of this code base"): bootstrap from the code. Read `AGENTS.md` or `README.md` and the top-level layout, and treat each package, tool or service that owns its own vocabulary as a context. Several contexts get one `GLOSSARY.md` each plus a `DOMAIN_MAP.md`; one context gets a single root `GLOSSARY.md`. Draft the terms, then take them through the session steps below with the user. When no user is present, write the draft and report every inferred term as unconfirmed.
 - **Glossary exists**: audit, and leave valid entries alone. Run `show`, `lint` and `usage`; report terms the code uses that have no entry, `_Avoid_` hits that are real contradictions, and lint findings; edit only what is wrong.
+- **New context in an existing project** ("add a context for X"): a context owns vocabulary no existing glossary should hold, so first confirm the terms are absent from every existing glossary. Confirm the name, directory and a one-sentence description with the user, run `context add`, then draft its terms through the session steps below and run `lint`. Say when this promoted the repo to multi-context.
 
 ## During the session
 

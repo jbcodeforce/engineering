@@ -1,4 +1,4 @@
-# Engineering
+# Engineering Skills and Tools
 
 The goal of this repository is to define software development practices that agents can use as skills and tools.
 
@@ -109,7 +109,7 @@ cd engineering
 
 ## Link the skills to your agent
 
-[`scripts/link-skills.sh`](scripts/link-skills.sh) symlinks each skill directory into a target skills folder. Re-running it refreshes existing links, so `git pull` is enough to update your skills. It skips and reports any real directory that has the same name as a skill.
+The [`scripts/link-skills.sh`](scripts/link-skills.sh) bash script symlinks each skill directory into a target skills folder. Re-running it refreshes existing links, so `git pull` is enough to update your skills. It skips and reports any real directory that has the same name as a skill.
 
 | Agent | Global (all projects) | Project only |
 |---|---|---|
@@ -168,12 +168,12 @@ The aim is to turn what the code does into written artifacts: a glossary, ADRs a
 | Step | Skill | Prompt | Result |
 |---|---|---|---|
 | 1. Name the domain | `domain-modeling` | `using /domain-modeling, define the domains of this code base` | `GLOSSARY.md`, or one per context listed in `DOMAIN_MAP.md` |
-| 2. Recover the decisions | `reverse-engineer-adr` | `Appply /reverse-engineer-adr on this repository` | ADRs in `docs/adr/NNNN-*.md` |
+| 2. Recover the decisions | `reverse-engineer-adr` | `Apply /reverse-engineer-adr on this repository` | ADRs in `docs/adr/NNNN-*.md` |
 | 3. Find design problems | `codebase-design` | `using /codebase-design, survey this repository and propose deepening candidates` | A ranked list of shallow modules and candidate seams |
 
 How each step works:
 
-1. **Name the domain.** The agent reads the code, proposes terms, and challenges them with you. Fix wrong or ambiguous terms before moving on, because every later skill uses this vocabulary. Check the result without an agent using `domain.py show` and `domain.py lint` (see [Common human commands](#common-human-commands)).
+1. **Name the domain.** The agent reads the code, proposes terms, and challenges them with you. Fix wrong or ambiguous terms before moving on, because every later skill uses this vocabulary. Check the result without an agent using `domain.py show` and `domain.py lint` (see [Common human commands](#common-human-commands)). `domain-modeling` owns `GLOSSARY.md`, `DOMAIN_MAP.md` and per-context ADR folders.
 2. **Recover the decisions.** `scan.py` gathers static evidence only (layout, lock-in dependencies, infrastructure, rationale comments, existing ADRs). The agent applies the ADR bar and writes only the decisions that are hard to reverse, surprising, and the result of a real trade-off. Review each ADR: the agent infers the *why*, and only you can confirm it.
 3. **Find design problems.** `survey.py` ranks modules by statements per unit of interface, and lists pass-through functions, fan-in and I/O. The agent confirms each candidate by reading the code and proposes deeper modules. Keep the output as notes or as input for a spec. Do not refactor yet.
 
@@ -231,6 +231,8 @@ python3 ~/.claude/skills/domain-modeling/domain.py show          # print the cur
 python3 ~/.claude/skills/domain-modeling/domain.py contexts      # where the glossaries and ADR folders are
 python3 ~/.claude/skills/domain-modeling/domain.py lint          # check glossary and ADR structure
 python3 ~/.claude/skills/domain-modeling/domain.py usage Order   # where a term and its _Avoid_ synonyms appear in the code
+# Add a new domain in an existing repo
+python3  ~/.claude/skills/domain-modeling/domain.py context add ralph-loop --dir ./src/ralph_loop_agno --description "The implementation of the Ralph Loop with Agno as a prototype, so it can use skills in this repo"
 ```
 
 The definitions themselves are plain markdown: `GLOSSARY.md` at the repository root (or one per context listed in `DOMAIN_MAP.md`), and the decisions in `docs/adr/NNNN-*.md`. `show` prints them (pass term names to filter), `contexts` prints their paths, and `usage` with no term checks every defined term. Use `--json` on any command for machine-readable output. Replace `~/.claude/skills` with the folder you linked the skills into.

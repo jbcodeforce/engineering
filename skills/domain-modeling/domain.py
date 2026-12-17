@@ -12,6 +12,7 @@ Usage:
     python3 domain.py [--root PROJECT] usage [TERM ...] [--json]
     python3 domain.py [--root PROJECT] show [TERM ...] [--json]
     python3 domain.py [--root PROJECT] adr new TITLE [--context DIR]
+    python3 domain.py [--root PROJECT] context add NAME --description TEXT [--dir DIR]
 
 --root points at the project to inspect, for running from another directory. It
 defaults to the git root of the current directory; a relative --context is
@@ -41,6 +42,7 @@ CODEISH = re.compile(r"`|\b[\w./-]+\.(?:py|tsx?|jsx?|json|toml|ya?ml|sh)\b|(?<![
 GLOSSARY_SECTIONS = {"Language", "Relationships", "Flagged ambiguities"}
 ADR_SECTIONS = {"Considered Options", "Consequences"}
 MAP_NAME = "DOMAIN_MAP.md"
+DOMAIN_DOC = ADR_DIR.parent / "domain.md"  # the doc setup-skills writes; its name appears in the agent file's Domain docs line
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".scratch", "target", "build", "dist", "site", "fixtures", "testdata", "__snapshots__", ".bob", ".claude", ".agents", ".pytest_cache"}
 GENERATED = {"manifest.json", "package-lock.json", "uv.lock", "poetry.lock", "yarn.lock", "pnpm-lock.yaml", "Cargo.lock"}
 DEFAULT_MAX_HITS = 15
@@ -49,6 +51,7 @@ TEXT_SUFFIXES = {".py", ".md", ".ts", ".tsx", ".js", ".jsx", ".json", ".toml", "
 
 def repo_root(start: Path | None = None) -> Path:
     """The git toplevel of `start` (default: cwd), or `start` itself outside a repo."""
+    # Intent: anchor every path lookup to one project root, even when run outside git.
     start = (start or Path.cwd()).resolve()
     try:
         out = subprocess.run(["git", "-C", str(start), "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True)
@@ -59,17 +62,21 @@ def repo_root(start: Path | None = None) -> Path:
 
 def forms(word: str) -> str:
     """Regex matching `word` and its plural (`group` -> groups, `query` -> queries)."""
+    # Intent: treat a term and its plural as the same term, so matching is not defeated by inflection.
     w = re.escape(word)
     return w[:-1] + "(?:y|ies)" if word.lower().endswith("y") else w + "(?:s|es)?"
 
 
 def is_known(ref: str, names: set[str]) -> bool:
     """True when a bolded reference names a defined term, singular or plural."""
+    # Intent: let lint flag bolded cross-references that point at no defined term.
     return any(re.fullmatch(forms(n), ref, re.IGNORECASE) for n in names)
 
 
 def discover(root: Path) -> dict:
     """Contexts as {name, glossary, adr_dir}; the system-wide ADR dir is root/.agents/adr."""
+    # Intent: decide once whether the project is multi-context (DOMAIN_MAP.md), single (GLOSSARY.md) or
+    # has no domain docs, so every command works from the same list of contexts.
     contexts: list[dict] = []
     problems: list[str] = []
     gmap = root / MAP_NAME
@@ -91,6 +98,8 @@ def discover(root: Path) -> dict:
 
 def parse_glossary(path: Path) -> dict:
     """{title, intro, sections, terms: [{term, definition, avoid, line}]}."""
+    # Intent: turn a glossary's markdown into structured data once, so lint, show and usage
+    # do not each re-parse it. Fenced code is skipped so examples are not read as terms.
     title, section, current = None, None, None
     sections: list[str] = []
     terms: list[dict] = []
@@ -122,10 +131,13 @@ def parse_glossary(path: Path) -> dict:
 
 
 def sentence_count(text: str) -> int:
+    # Intent: give lint a cheap length measure to enforce the "short definition / short ADR" rules.
     return len([s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s])
 
 
 def lint_glossary(path: Path) -> list[tuple[str, int, str]]:
+    # Intent: keep a glossary structurally sound and domain-only: required sections, unique terms,
+    # short definitions, no code, no term that is also an _Avoid_ synonym, no dangling bold references.
     out: list[tuple[str, int, str]] = []
     g = parse_glossary(path)
     if not g["title"]:
@@ -162,6 +174,8 @@ def lint_glossary(path: Path) -> list[tuple[str, int, str]]:
 
 
 def lint_adr_dir(adr_dir: Path) -> list[tuple[str, str, str]]:
+    # Intent: keep ADRs numbered uniquely, titled, short and free of unfilled scaffold text,
+    # with detail confined to the known sections.
     out: list[tuple[str, str, str]] = []
     seen: dict[str, str] = {}
     for p in sorted(adr_dir.glob("*.md")):
@@ -188,6 +202,7 @@ def lint_adr_dir(adr_dir: Path) -> list[tuple[str, str, str]]:
 
 
 def adr_dirs(info: dict) -> list[Path]:
+    # Intent: list each existing ADR folder once (system-wide plus per-context), so callers never lint or index one twice.
     dirs = [Path(info["system_adr_dir"])] + [Path(c["adr_dir"]) for c in info["contexts"]]
     seen, out = set(), []
     for d in dirs:
@@ -199,6 +214,8 @@ def adr_dirs(info: dict) -> list[Path]:
 
 def repo_files(root: Path, exclude: set[Path], globs: list[str] | None = None) -> list[Path]:
     """Text files worth searching: tracked or untracked, minus generated files, fixtures, agent notes and `--exclude` globs."""
+    # Intent: search only human-written source so usage counts are not inflated by noise.
+    # Prefer git's file list (honours .gitignore); fall back to a plain walk outside a repo.
     try:
         out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True, text=True, check=True)
         files = [root / f for f in out.stdout.splitlines()]
@@ -215,6 +232,8 @@ def repo_files(root: Path, exclude: set[Path], globs: list[str] | None = None) -
 
 
 def usage(info: dict, only: list[str], globs: list[str] | None = None, max_hits: int = DEFAULT_MAX_HITS) -> dict:
+    # Intent: show how far the codebase follows the glossary: how many files use each canonical term,
+    # and where a forbidden _Avoid_ synonym still appears. The glossary and ADRs are excluded since they define the words.
     root = Path(info["root"])
     wanted = {w.lower() for w in only}
     entries = []
@@ -249,6 +268,7 @@ def usage(info: dict, only: list[str], globs: list[str] | None = None, max_hits:
 
 def show(info: dict, only: list[str]) -> dict:
     """Current domain model: per context its description, terms and ADR titles."""
+    # Intent: give a reader (or the model) the whole domain language in one call, instead of opening each file.
     root = Path(info["root"])
     wanted = {w.lower() for w in only}
     out = []
@@ -266,6 +286,8 @@ def show(info: dict, only: list[str]) -> dict:
 
 
 def new_adr(info: dict, title: str, context: str | None) -> Path:
+    # Intent: let code own ADR numbering and filename slug so numbers never collide;
+    # the body is left as a TODO for the author, which lint rejects until it is filled.
     root = Path(info["root"])
     base = (root / context).resolve() if context else root
     adr_dir = base / ADR_DIR
@@ -279,7 +301,53 @@ def new_adr(info: dict, title: str, context: str | None) -> Path:
     return path
 
 
+def add_context(info: dict, name: str, directory: str | None, description: str) -> list[Path]:
+    # Intent: let a project grow a new bounded context after setup. Code owns the paths and the
+    # DOMAIN_MAP.md link syntax; a single-context repo is promoted without moving its root glossary.
+    root = Path(info["root"])
+    if info["mode"] == "none":
+        raise ValueError("no GLOSSARY.md or DOMAIN_MAP.md: bootstrap the first glossary instead of adding a context")
+    if name.lower() in {c["name"].lower() for c in info["contexts"]}:
+        raise ValueError(f"context '{name}' already exists")
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    target = (root / (directory or slug)).resolve()
+    if target == root or not target.is_relative_to(root):
+        raise ValueError("--dir must be a directory inside the project root, not the root itself")
+    glossary = target / "GLOSSARY.md"
+    if glossary.exists():
+        raise ValueError(f"{glossary.relative_to(root)} already exists")
+    link = f"- [{name}](./{glossary.relative_to(root).as_posix()}): {description}"
+    gmap = root / MAP_NAME
+    if info["mode"] == "multi":
+        lines = gmap.read_text(encoding="utf-8").splitlines()
+        heads = [i for i, line in enumerate(lines) if line.strip() == "## Contexts"]
+        if heads:
+            end = next((i for i in range(heads[0] + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+            while end > heads[0] + 1 and not lines[end - 1].strip():
+                end -= 1
+            lines.insert(end, link)
+        else:
+            lines += ["", "## Contexts", "", link]
+        gmap.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    else:
+        existing = info["contexts"][0]
+        intro = parse_glossary(Path(existing["glossary"]))["intro"]
+        first = f"- [{existing['name']}](./{Path(existing['glossary']).relative_to(root).as_posix()})" + (f": {intro}" if intro else "")
+        gmap.write_text(f"# Domain Map\n\n## Contexts\n\n{first}\n{link}\n", encoding="utf-8")
+        for agent_file in ("AGENTS.md", "CLAUDE.md"):  # the Domain docs line setup-skills wrote must stop saying single-context
+            p = root / agent_file
+            old = f"Single-context. See `{DOMAIN_DOC.as_posix()}`."
+            if p.is_file() and old in (text := p.read_text(encoding="utf-8")):
+                p.write_text(text.replace(old, f"Multi-context: see `{MAP_NAME}` and `{DOMAIN_DOC.as_posix()}`."), encoding="utf-8")
+                break
+    target.mkdir(parents=True, exist_ok=True)
+    glossary.write_text(f"# {name}\n\n{description}\n\n## Language\n", encoding="utf-8")
+    return [glossary, gmap]
+
+
 def main() -> int:
+    # Intent: expose the checks above as one CLI with stable exit codes (0 ok, 1 lint errors, 2 bad invocation)
+    # and a --json mode, so both humans and agents can consume the results.
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=None, help="project to inspect (default: git root of the current directory)")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -294,6 +362,10 @@ def main() -> int:
     adr = sub.add_parser("adr").add_subparsers(dest="adr_cmd", required=True).add_parser("new")
     adr.add_argument("title")
     adr.add_argument("--context", help="context directory (default: repo root)")
+    ctx = sub.add_parser("context").add_subparsers(dest="context_cmd", required=True).add_parser("add")
+    ctx.add_argument("name")
+    ctx.add_argument("--description", required=True, help="one or two sentences: what the context is and why it exists")
+    ctx.add_argument("--dir", help="context directory relative to the project root (default: slug of NAME)")
     args = parser.parse_args()
 
     if args.root is not None and not args.root.is_dir():
@@ -367,6 +439,16 @@ def main() -> int:
                     print(f"  avoid '{h['synonym']}' {h['where']}: {h['text']}")
                 if e["avoid_hits_total"] > len(e["avoid_hits"]):
                     print(f"  ... {e['avoid_hits_total'] - len(e['avoid_hits'])} more (--max-hits, or --exclude GLOB to drop noisy paths)")
+        return 0
+
+    if args.cmd == "context":
+        try:
+            created = add_context(info, args.name, args.dir, args.description)
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        for p in created:
+            print(p.relative_to(info["root"]))
         return 0
 
     path = new_adr(info, args.title, args.context)
