@@ -149,7 +149,7 @@ It inspects the repository, then writes an `## Agent skills` block to `CLAUDE.md
 
 ### Recommended process
 
-The process has two tracks that share the same first step. Use track A to understand a repository you did not write, and track B to build something new, whether it is a new feature in that repository or a new repository. Tracks A and B chain naturally: what you learn in A feeds the spec in B.
+The process has two tracks that share the some steps. Use track A to understand an existing repository, and track B to build something new, whether it is a new feature in that repository or a new repository. Tracks A and B chain naturally: what you learn in A feeds the spec in B.
 
 The human decides at every gate. Each step writes its result to disk (glossary, ADRs, spec, tickets), so no step depends on the chat history of the previous one. Start a fresh session for each step.
 
